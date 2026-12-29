@@ -278,6 +278,17 @@ public final class Source {
     return value;
   }
 
+  /// Whether a search over every state follows a run of steps drawn from this, so they're drawn as
+  /// the run goes.
+  boolean followed() {
+    return choices.followed();
+  }
+
+  /// Has a run that's followed draw one step more, `step` its choices, after those it was given.
+  void goOn(long[] step) {
+    choices.goOn(step);
+  }
+
   /// Where the next choice goes: the place a draw starts, for [#plainly].
   int mark() {
     return choices.mark();

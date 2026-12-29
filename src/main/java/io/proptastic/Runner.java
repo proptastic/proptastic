@@ -132,6 +132,23 @@ final class Runner {
   /// The labels `classify` marks in the try that's running, if one is.
   static final ThreadLocal<Map<String, Boolean>> LABELS = new ThreadLocal<>();
 
+  /// Whether the try running on this thread has marked a label.
+  static boolean marked() {
+    var labels = LABELS.get();
+    return labels != null && !labels.isEmpty();
+  }
+
+  /// What `of` gives, the labels it marks not this try's.
+  static <T> T unmarked(Supplier<T> of) {
+    var labels = LABELS.get();
+    LABELS.remove();
+    try {
+      return of.get();
+    } finally {
+      LABELS.set(labels);
+    }
+  }
+
   /// The sizes the try that's running draws, if it's one the run counts (decision 100).
   static final ThreadLocal<List<Sizes.Drawn>> SIZES = new ThreadLocal<>();
 
@@ -1452,6 +1469,10 @@ final class Runner {
     int discarded;
     int fromCorpus;
     int duplicates;
+
+    /// Whether so many random inputs were ones a corpus entry already ran that no more are drawn.
+    private boolean onlyDuplicates;
+
     int next;
     boolean ranOut;
     int tried = 1;
@@ -1465,6 +1486,9 @@ final class Runner {
     /// The search over every state its steps reach, run in place of random tries, if it's asked
     /// for.
     final @Nullable StateSearch states;
+
+    /// The first run of that search to fail past the way it was asked to take, if one has.
+    private @Nullable Attempt brokeOnAWalk;
 
     /// How many of [#every] have run.
     int ofEvery;
@@ -1504,19 +1528,11 @@ final class Runner {
 
     /// Every try, until one fails, which throws, or the limit or the budget is reached.
     void run(Store store, Optional<Corpus> corpus, long seed) {
-      while (tried <= limit && !everyRan() && !replayIsOver() && !outOfTime()) {
+      while (!over()) {
         var labels = new LinkedHashMap<String, Boolean>();
         var scores = new LinkedHashMap<String, Double>();
-        var attempt = next(labels, scores);
-        counted(attempt, seed);
-        if (DUPLICATE.equals(attempt.by())) {
-          if (tooManyDuplicates()) {
-            return;
-          }
-          continue;
-        }
-        if (attempt.discarded()) {
-          discard(attempt, seed);
+        var attempt = visited(next(labels, scores), seed);
+        if (attempt == null || uncounted(attempt, seed)) {
           continue;
         }
         ran(attempt, labels, scores);
@@ -1529,14 +1545,49 @@ final class Runner {
       }
     }
 
-    /// Tells the search over every state how the run it asked for went, unless it failed, as then
-    /// that's how the property ends.
-    private void visited(Attempt attempt, long seed) {
-      if (states == null || !by.equals("every") || attempt.failed()) {
-        return;
+    /// Whether a run doesn't count as a try: it was discarded, or a corpus entry already ran it.
+    private boolean uncounted(Attempt attempt, long seed) {
+      counted(attempt, seed);
+      if (DUPLICATE.equals(attempt.by())) {
+        onlyDuplicates = tooManyDuplicates();
+        return true;
       }
+      if (attempt.discarded()) {
+        discard(attempt, seed);
+        return true;
+      }
+      return false;
+    }
+
+    /// Whether there's nothing more to try: the limit or the budget was reached, or all there is
+    /// ran. A search over every state keeps to its own limit, but for the runs that show why it
+    /// stops.
+    private boolean over() {
+      return onlyDuplicates
+          || (states == null && tried > limit)
+          || everyRan()
+          || replayIsOver()
+          || outOfTime();
+    }
+
+    /// Tells the search over every state, if there is one, how the run it asked for went: the
+    /// attempt, or null where it failed past what it was asked for, which the search leaves for a
+    /// shorter run. A run that walked on counts as one for each way it took.
+    private @Nullable Attempt visited(Attempt ran, long seed) {
+      if (states == null || !by.equals("every")) {
+        return ran;
+      }
+      // that run did fail, whether or not it does now
+      var attempt = states.breaking() ? Objects.requireNonNull(brokeOnAWalk) : ran;
       try {
-        states.went(attempt.drawn());
+        boolean failed = attempt.failed();
+        int ways = failed ? states.failed(attempt.drawn()) : states.went(attempt.drawn());
+        tried += ways;
+        if (failed && ways > 0) {
+          brokeOnAWalk = brokeOnAWalk == null ? attempt : brokeOnAWalk;
+          attempt = null;
+        }
+        return attempt;
       } catch (StateSearch.Stopped stopped) {
         var message = stopped.message(run.caller().shown(), Report.width());
         inconclusive(new Ended(Inconclusive.STATES, List.of(), message), seed);
@@ -1632,6 +1683,10 @@ final class Runner {
     /// something (decision 213).
     private boolean outOfTime() {
       ranOut = tried > 1 && past(deadline, System.nanoTime());
+      if (ranOut && states != null && states.breaks()) {
+        // a run failed on a walk, so that's still how it ends
+        ranOut = false;
+      }
       return ranOut;
     }
 
@@ -1641,10 +1696,8 @@ final class Runner {
       return ++duplicates > limit * DISCARDS_PER_TRY;
     }
 
-    /// A run of the search over every state, told to it, or a random draw, for the health checks,
-    /// judged once their window is full.
+    /// A random draw, for the health checks, judged once their window is full.
     private void counted(Attempt attempt, long seed) {
-      visited(attempt, seed);
       if (!by.equals("random") || DUPLICATE.equals(attempt.by())) {
         return;
       }
@@ -1711,7 +1764,7 @@ final class Runner {
       if (states != null) {
         by = "every";
         // the search needs each run it asks for, whatever ran before
-        return run.attempt(Choices.replay(states.next()), null);
+        return run.attempt(states(states), null);
       }
       if (every != null) {
         by = "every";
@@ -1723,6 +1776,13 @@ final class Runner {
       }
       by = "random";
       return run.attempt(Choices.random(random.split()), replayed);
+    }
+
+    /// The run `states` asks for next, which it may follow: a label a run marks needs each to take
+    /// one way.
+    private Choices states(StateSearch states) {
+      var next = states.next();
+      return states.follows(counts.isEmpty()) ? Choices.followed(next) : Choices.replay(next);
     }
 
     /// Whether the try that's running is a corpus entry's.

@@ -1,5 +1,6 @@
 package io.proptastic;
 
+import io.proptastic.StateGraph.Way;
 import io.proptastic.core.Plain;
 import io.proptastic.core.Report;
 import io.proptastic.core.Report.Fact;
@@ -22,17 +23,42 @@ import org.jspecify.annotations.Nullable;
 /// apart by what the test's function gives, so once they've all been visited, each further run that
 /// reached a state goes one step on too: it must go on as the first did, or what the function gives
 /// leaves something out.
+///
+/// Past 100,000 runs, a run walks on: having taken the way it was sent to take, it takes the next
+/// one not yet taken from wherever that led, and so on, so a way costs about a step, not a run from
+/// the start (decision 225). What's visited, in which order, is the same: a state's shortest run is
+/// still the first way to it, breadth first, and a failure on a walk is left for the shortest run
+/// to meet.
 final class StateSearch {
   private final Places<?> places;
   private final Show show;
   private final int most;
-  private final List<State> states = new ArrayList<>(List.of(new State(Reaching.START)));
+  private final StateGraph graph;
+
+  /// The states in the order the fewest steps reach them.
+  private final List<First> order = new ArrayList<>(List.of(new First(0, 0, 0, 0, 0)));
+
+  /// The shortest run to the state being gone on from.
+  private Reaching from = Reaching.START;
+
+  /// Whether a run has been followed, as each is from then on.
+  private boolean followed;
+
+  /// The first run that failed on a walk past the way it was sent to take, which the shortest run
+  /// to it may not fail on.
+  private @Nullable TypedChoices broke;
 
   /// The other runs to compare, each state's first before any state's second.
   private List<Other> others = List.of();
 
+  /// How many other runs there are, those there will never be runs to compare among them.
+  private int everyOther;
+
   private int compared;
+
+  /// The runs that compared.
   private int runs;
+
   private @Nullable At at = new Starting(false);
 
   /// A search that makes at most `most` runs to visit the states, then as many to compare, up to
@@ -42,6 +68,13 @@ final class StateSearch {
     this.places = places;
     this.show = show;
     this.most = most;
+    this.graph = new StateGraph(most);
+    places.finding(graph);
+  }
+
+  /// How many of the other runs are kept to compare: for tests.
+  int kept() {
+    return others.size();
   }
 
   /// The most runs a search given `most` to visit the states makes, the comparing ones among them.
@@ -52,6 +85,16 @@ final class StateSearch {
   private static int comparing(int most) {
     return Math.min(most, Exhaustive.MOST);
   }
+
+  /// How a state is first reached, `steps` in: by the way `way`, which took `step`, from the state
+  /// `before` it in the order.
+  private record First(int state, int before, int way, int step, int steps) {}
+
+  /// A way a run takes, and the step it takes it with, by its place in the graph's tree.
+  private record Leg(Way way, int step) {}
+
+  /// One of the other runs to a state: where the state is in the order, and the way it came by.
+  private record Other(int to, Way by) {}
 
   /// A run to a state: the choices up to where its steps end, and how many steps those are.
   // Never compared or hashed: a way compares its choices itself.
@@ -66,44 +109,19 @@ final class StateSearch {
       System.arraycopy(step, 0, all, choices.length + 1, step.length);
       return all;
     }
-  }
 
-  /// A way to take one step more: its choices, and the place it ends at, none for a draw discarded.
-  @SuppressWarnings("ArrayRecordComponent")
-  private record Way(long[] step, OptionalInt to) {
-    /// Whether another run's step, of the same choices, went where this one did. Their bounds may
-    /// differ: a bound that matters gives one run a way the other hasn't.
-    boolean goesAs(Way other) {
-      return to.equals(other.to) && Arrays.equals(step, other.step);
+    /// The step a run one step longer took, of all it has `drawn`. A run that `ended` read a last
+    /// choice saying no step follows, but at the longest there is; one whose draw was discarded
+    /// stopped at the step.
+    TypedChoices took(TypedChoices drawn, boolean ended) {
+      int stops = ended && steps + 1 < Steps.LONGEST ? 1 : 0;
+      return drawn.slice(choices.length + 1, drawn.size() - stops);
     }
   }
-
-  /// The `way`th way on from the state at `place`: a run to where it ends.
-  private record Via(int place, int way) {}
-
-  /// A state reached: the shortest run to it, each way on from there, and the other runs to it, by
-  /// the way each came, as a search keeps many.
-  private static final class State {
-    final Reaching first;
-    final List<Way> ways = new ArrayList<>();
-    final List<Via> others = new ArrayList<>();
-
-    State(Reaching first) {
-      this.first = first;
-    }
-
-    /// The shortest run to this state, then its `way`th way on.
-    Reaching on(int way) {
-      return new Reaching(first.then(ways.get(way).step()), first.steps() + 1);
-    }
-  }
-
-  /// One of the other runs to the state at `place`.
-  private record Other(int place, int which) {}
 
   /// Where the search is: what it runs next, and what it makes of how that went.
   private sealed interface At {
-    long[] next();
+    long[] next(StateSearch search);
 
     /// The run ended at `to`, none where its draw was discarded: tells `search` to go on.
     void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped;
@@ -112,7 +130,7 @@ final class StateSearch {
   /// No step taken: the state at the start, which a second run must reach again.
   private record Starting(boolean again) implements At {
     @Override
-    public long[] next() {
+    public long[] next(StateSearch search) {
       return new long[0];
     }
 
@@ -122,73 +140,119 @@ final class StateSearch {
     }
   }
 
-  /// One step more after the run `from` to the state at `place`, the `way`th there is, `step` its
-  /// choices so far; to compare it with the ways the state's first run has, when `comparing`.
-  @SuppressWarnings("ArrayRecordComponent")
-  private record Onward(int place, Reaching from, long[] step, int way, boolean comparing)
-      implements At {
-    static Onward visiting(int place, Reaching from) {
-      return new Onward(place, from, new long[0], 0, false);
-    }
-
-    static Onward comparing(int place, Reaching from) {
-      return new Onward(place, from, new long[0], 0, true);
-    }
-
-    Onward onTo(long[] following) {
-      return new Onward(place, from, following, way + 1, comparing);
-    }
-
+  /// Each way on from the shortest run to the state at `place` in the order.
+  private record Visiting(int place) implements At {
     @Override
-    public long[] next() {
-      return from.then(step);
+    public long[] next(StateSearch search) {
+      var asks = search.graph.asks(search.order.get(place).state());
+      return search.from.then(Objects.requireNonNull(asks));
     }
 
     @Override
     public void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped {
-      if (comparing) {
-        search.alike(this, drawn, to);
-      } else {
-        search.visited(this, drawn, to);
-      }
-    }
-
-    /// The run one step longer, as `drawn`. A run that `ended` read a last choice saying no step
-    /// follows, but at the longest there is; one whose draw was discarded stopped at the step.
-    TypedChoices took(TypedChoices drawn, boolean ended) {
-      int stops = ended && from.steps() + 1 < Steps.LONGEST ? 1 : 0;
-      int length = drawn.values().length - stops;
-      return TypedChoices.of(
-          Arrays.copyOf(drawn.values(), length), Arrays.copyOf(drawn.bounds(), length));
+      var step = search.from.took(drawn, to.isPresent());
+      search.graph.took(search.order.get(place).state(), step, to.orElse(StateGraph.NOWHERE));
+      search.goOn(place);
     }
   }
 
-  /// Two runs to the state at `place` that go on from it differently, run again to be shown: each
-  /// with the step they differ at, none where the run can't take it.
-  private record Showing(int place, List<Differing> runs, Deque<long[]> left, List<Went> shown)
+  /// One step more after another run to `state`, `from`, which takes the ways of `path`: the
+  /// `way`th there is, `step` its choices so far, to compare with the state's own.
+  @SuppressWarnings("ArrayRecordComponent")
+  private record Comparing(int state, List<Leg> path, Reaching from, long[] step, int way)
       implements At {
-    static Showing of(int place, Differing... runs) {
-      var left = new ArrayDeque<long[]>();
-      for (var run : runs) {
-        left.add(run.from().choices());
-        run.step().map(run.from()::then).ifPresent(left::add);
-      }
-      return new Showing(place, List.of(runs), left, new ArrayList<>());
+    Comparing onTo(long[] following) {
+      return new Comparing(state, path, from, following, way + 1);
     }
 
     @Override
-    public long[] next() {
+    public long[] next(StateSearch search) {
+      return from.then(step);
+    }
+
+    @Override
+    public void went(StateSearch search, TypedChoices drawn, OptionalInt to) {
+      search.alike(this, from.took(drawn, to.isPresent()), to);
+    }
+  }
+
+  /// The ways of a run that didn't reach the state they led to before, `path`: the first `ways` of
+  /// them are run to next, and then, where each leads where it did, the search goes on as `then`.
+  private record Retracing(List<Leg> path, int ways, At then) implements At {
+    @Override
+    public long[] next(StateSearch search) {
+      return search.along(path.subList(0, ways)).choices();
+    }
+
+    @Override
+    public void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped {
+      search.retraced(this, to);
+    }
+  }
+
+  /// The run a walk failed on, which no shorter run did, again: how the property ends.
+  private record Breaking(TypedChoices broke) implements At {
+    @Override
+    public long[] next(StateSearch search) {
+      return broke.values();
+    }
+
+    @Override
+    public void went(StateSearch search, TypedChoices drawn, OptionalInt to) {}
+  }
+
+  /// Two runs to `state` that go on from it differently, run again to be shown: each with the step
+  /// they differ at, none where the run can't take it. Where the first, the state's shortest, may
+  /// not go on as it's said to, `longer` is the run that did.
+  private record Showing(
+      int state,
+      List<Differing> runs,
+      @Nullable Longer longer,
+      Deque<long[]> left,
+      List<Went> shown)
+      implements At {
+    static Showing of(int state, List<Differing> runs, @Nullable Longer longer) {
+      var left = new ArrayDeque<long[]>();
+      runs.forEach(run -> run.addTo(left));
+      return new Showing(state, runs, longer, left, new ArrayList<>());
+    }
+
+    @Override
+    public long[] next(StateSearch search) {
       return left.element();
     }
 
     @Override
     public void went(StateSearch search, TypedChoices drawn, OptionalInt to) throws Stopped {
-      search.showed(this, to);
+      search.showed(this, drawn, to);
+    }
+
+    /// Whether the first run, shown, went another way than it's said to, the last of it `drawn`.
+    boolean strays(TypedChoices drawn) {
+      if (longer == null || shown.size() != 2) {
+        return false;
+      }
+      var asked = runs.get(0).with();
+      var ended = shown.stream().map(Went::to).toList();
+      return !ended.equals(List.of(OptionalInt.of(state), longer.to()))
+          || !Arrays.equals(Arrays.copyOf(drawn.values(), asked.length), asked);
     }
   }
 
+  /// A run, and where the step it's then said to take led.
+  private record Longer(Reaching run, OptionalInt to) {}
+
   /// A run, and the step it's to be shown taking.
-  private record Differing(Reaching from, Optional<long[]> step) {}
+  private record Differing(Reaching from, Optional<long[]> step) {
+    long[] with() {
+      return from.then(step.orElseThrow());
+    }
+
+    void addTo(Deque<long[]> left) {
+      left.add(from.choices());
+      step.map(from::then).ifPresent(left::add);
+    }
+  }
 
   /// What a run shown again took, and the place it ended at.
   private record Went(List<String> taken, OptionalInt to) {}
@@ -221,17 +285,73 @@ final class StateSearch {
 
   /// The next run's choices, while there is one.
   TypedChoices next() {
-    return TypedChoices.untyped(Objects.requireNonNull(at).next());
+    return TypedChoices.untyped(Objects.requireNonNull(at).next(this));
   }
 
-  /// The run of `drawn` didn't fail: it ended, or its draw was discarded. Chooses the next.
-  void went(TypedChoices drawn) throws Stopped {
-    runs++;
-    Objects.requireNonNull(at).went(this, drawn, places.place());
+  /// Follows the next run where it needs to be: once it may walk on, `may` saying nothing else
+  /// needs each run to take one way, and from then on, as a state's shortest run is then put
+  /// together from others' steps. Whether it's followed.
+  boolean follows(boolean may) {
+    boolean walks = may && graph.runs() >= places.walksAfter();
+    if (at instanceof Visiting visiting && (walks || followed)) {
+      graph.follow(order.get(visiting.place()).state(), from.steps(), walks);
+    } else if (at instanceof Comparing comparing && followed) {
+      graph.follow(comparing.state(), comparing.from().steps(), false);
+    } else {
+      return false;
+    }
+    followed = true;
+    return true;
+  }
+
+  /// The run of `drawn` didn't fail: it ended, or its draw was discarded. Chooses the next. How
+  /// many ways past its first it took, each a run of its own to count.
+  int went(TypedChoices drawn) throws Stopped {
+    var ran = Objects.requireNonNull(at);
+    var to = places.place();
+    var walked = graph.ended(drawn);
+    if (walked != null && !walked.arrived()) {
+      strayed(ran);
+      return 0;
+    }
+    if (walked == null || walked.ways() == 0) {
+      ran.went(this, drawn, to);
+      return 0;
+    }
+    goOn(((Visiting) ran).place());
+    return walked.ways() - 1;
+  }
+
+  /// The run of `drawn` failed: how many ways it took first, where it was past the way it was sent
+  /// to take, so the failure is left for a shorter run to meet; 0 where it's how the property ends.
+  int failed(TypedChoices drawn) throws Stopped {
+    int ways = graph.failed();
+    if (ways > 0) {
+      broke = broke == null ? drawn : broke;
+      goOn(((Visiting) Objects.requireNonNull(at)).place());
+    }
+    return ways;
+  }
+
+  /// Whether the next run is one that failed on a walk, and no shorter run did: made again, it's
+  /// how the property ends, as it did fail, whether or not it does now.
+  boolean breaking() {
+    return at instanceof Breaking;
+  }
+
+  /// Ends the search before it's done, its budget spent: whether a walk failed, so that run is
+  /// still to be made again.
+  boolean breaks() {
+    if (broke == null) {
+      return false;
+    }
+    at = new Breaking(broke);
+    return true;
   }
 
   /// The run of no steps, taken twice: both must end in one state.
   private void started(Starting starting, OptionalInt to) throws Stopped {
+    graph.ran();
     if (to.equals(OptionalInt.of(1))) {
       throw new Stopped(
           "its state at the start isn't equal to itself",
@@ -241,41 +361,102 @@ final class StateSearch {
               + " same");
     }
     if (starting.again()) {
-      visit(0);
+      goOn(0);
     } else {
       at = new Starting(true);
     }
   }
 
-  /// Goes on from the state at `place`, or, once there's none, to compare the other runs.
-  private void visit(int place) throws Stopped {
-    if (place == states.size()) {
-      others = toCompare();
-      runs = 0;
-      compare();
+  /// Goes on from the state at `place` in the order while it has ways left to take, then from the
+  /// next that has, or, once there's none, to compare the other runs.
+  private void goOn(int place) throws Stopped {
+    int next = place;
+    while (graph.asks(order.get(next).state()) == null) {
+      placeFrom(next);
+      next++;
+      if (next == order.size()) {
+        visitedAll();
+        return;
+      }
+      if (order.get(next).steps() == Steps.LONGEST) {
+        tooMany(next, Plain.format("the %,d steps a run may take", Steps.LONGEST), "");
+        return;
+      }
+      from = along(path(next));
+    }
+    if (graph.spent()) {
+      tooMany(next, Plain.format("%,d runs", most), "allow more with .limit(…), ");
       return;
     }
-    var first = states.get(place).first;
-    if (first.steps() == Steps.LONGEST) {
-      throw tooMany(Plain.format("the %,d steps a run may take", Steps.LONGEST), "");
-    }
-    enough();
-    at = Onward.visiting(place, first);
+    at = new Visiting(next);
   }
 
-  /// Refuses to go on once its runs are spent.
-  private void enough() throws Stopped {
-    if (runs >= most) {
-      throw tooMany(Plain.format("%,d runs", most), "allow more with .limit(…), ");
+  /// Compares the other runs, every state visited, unless a walk failed, as that's how it ends.
+  private void visitedAll() {
+    if (!breaks()) {
+      findOthers();
+      compare();
     }
   }
 
-  /// It ran out of `limit`; `more` says how to allow more of it, where that can be.
-  private Stopped tooMany(String limit, String more) {
-    return new Stopped(
+  /// Puts each state first reached from the state at `place` next in the order.
+  private void placeFrom(int place) {
+    var first = order.get(place);
+    int state = first.state();
+    var steps = graph.steps(state);
+    for (int way = 0; way < graph.ways(state); way++) {
+      int to = graph.leads(state, way);
+      if (to != StateGraph.NOWHERE && graph.placed(to) < 0) {
+        graph.place(to, order.size());
+        order.add(new First(to, place, way, steps[way], first.steps() + 1));
+      }
+    }
+  }
+
+  /// The ways the shortest run to the state at `place` takes.
+  private List<Leg> path(int place) {
+    var path = new ArrayList<Leg>();
+    for (int at = place; at != 0; at = order.get(at).before()) {
+      var first = order.get(at);
+      path.add(new Leg(new Way(order.get(first.before()).state(), first.way()), first.step()));
+    }
+    java.util.Collections.reverse(path);
+    return path;
+  }
+
+  /// The run that takes the ways of `path`.
+  private Reaching along(List<Leg> path) {
+    int size = path.stream().mapToInt(leg -> 1 + graph.choices(leg.step()).size()).sum();
+    var choices = new long[size];
+    int at = 0;
+    for (var leg : path) {
+      var step = graph.choices(leg.step());
+      choices[at++] = 1;
+      for (int choice = 0; choice < step.size(); choice++) {
+        choices[at++] = step.value(choice);
+      }
+    }
+    return new Reaching(choices, path.size());
+  }
+
+  private Leg leg(Way way) {
+    return new Leg(way, graph.step(way));
+  }
+
+  /// It ran out of `limit` going on from the state at `place`, unless a walk failed, as that's how
+  /// it ends then: what it found, each state as few steps in as the ways taken so far reach it.
+  /// `more` says how to allow more of it, where that can be.
+  private void tooMany(int place, String limit, String more) throws Stopped {
+    if (breaks()) {
+      return;
+    }
+    for (int next = place; next < order.size(); next++) {
+      placeFrom(next);
+    }
+    throw new Stopped(
         limit + " didn't reach every state",
         List.of(
-            new Fact("states so far", Plain.format("%,d", states.size())),
+            new Fact("states so far", Plain.format("%,d", order.size())),
             new Fact("the furthest", steps() + " in")),
         "bound what the steps draw or how far the state can go, leave out of .inEveryState(…) what"
             + " no step depends on, "
@@ -283,57 +464,59 @@ final class StateSearch {
             + "or take it off to sample runs");
   }
 
-  /// One way on from a state's shortest run ended at `to`.
-  private void visited(Onward onward, TypedChoices drawn, OptionalInt to) throws Stopped {
-    var taken = onward.took(drawn, to.isPresent());
-    var ways = states.get(onward.place()).ways;
-    var via = new Via(onward.place(), ways.size());
-    ways.add(new Way(step(onward, taken), to));
-    to.ifPresent(
-        place -> reached(place, via, new Reaching(taken.values(), onward.from().steps() + 1)));
-    var following = following(onward, taken);
-    if (following.isEmpty()) {
-      visit(onward.place() + 1);
-      return;
+  /// Finds the other runs to a state: each state's first, then each state's second, and so on, as
+  /// many as there could be runs for.
+  private void findOthers() {
+    var counts = new int[order.size()];
+    eachOther((to, by) -> counts[to]++);
+    everyOther = Arrays.stream(counts).sum();
+    // the fewest from each state that make as many as there are runs for
+    int enough = 0;
+    int most = Math.min(comparing(this.most), everyOther);
+    int rounds = 0;
+    for (; enough < most; rounds++) {
+      int round = rounds;
+      enough += (int) Arrays.stream(counts).filter(count -> count > round).count();
     }
-    enough();
-    at = onward.onTo(following.get());
+    int within = rounds;
+    var seen = new int[order.size()];
+    record Nth(int nth, Other other) {}
+    var found = new ArrayList<Nth>(enough);
+    eachOther((to, by) -> {
+      if (seen[to] < within) {
+        found.add(new Nth(seen[to], new Other(to, by)));
+      }
+      seen[to]++;
+    });
+    // of one state's, as they were found: no two are as many in
+    found.sort(Comparator.comparingInt(Nth::nth).thenComparingInt(nth -> nth.other().to()));
+    others = found.stream().map(Nth::other).toList();
   }
 
-  /// `run`, which came by `via`, ended at `place`: the first to, or another.
-  private void reached(int place, Via via, Reaching run) {
-    if (place == states.size()) {
-      states.add(new State(run));
-    } else if (run.steps() < Steps.LONGEST) {
-      states.get(place).others.add(via);
-    }
+  /// Told of another run to a state: where the state is in the order, and the way it came by.
+  private interface Found {
+    void other(int to, Way by);
   }
 
-  /// The last step's choices of `taken`, a run one step on from `onward`'s.
-  private static long[] step(Onward onward, TypedChoices taken) {
-    return Arrays.copyOfRange(
-        taken.values(), onward.from().choices().length + 1, taken.values().length);
-  }
-
-  /// The step after `taken`'s last, as an odometer turns: none after the last there is.
-  private static Optional<long[]> following(Onward onward, TypedChoices taken) {
-    int before = onward.from().choices().length + 1;
-    return Exhaustive.next(
-        TypedChoices.of(
-            step(onward, taken),
-            Arrays.copyOfRange(taken.bounds(), before, taken.bounds().length)));
-  }
-
-  /// Every state's first other run, then every state's second, and so on.
-  private List<Other> toCompare() {
-    var all = new ArrayList<Other>();
-    for (int place = 0; place < states.size(); place++) {
-      for (int which = 0; which < states.get(place).others.size(); which++) {
-        all.add(new Other(place, which));
+  /// Tells `found` of each way that isn't the first to where it leads. One 50 steps in can't be
+  /// gone on from.
+  private void eachOther(Found found) {
+    for (int place = 0; place < order.size(); place++) {
+      var first = order.get(place);
+      int ways = first.steps() + 1 < Steps.LONGEST ? graph.ways(first.state()) : 0;
+      for (int way = 0; way < ways; way++) {
+        int to = graph.leads(first.state(), way);
+        if (to != StateGraph.NOWHERE && !isFirst(graph.placed(to), place, way)) {
+          found.other(graph.placed(to), new Way(first.state(), way));
+        }
       }
     }
-    all.sort(Comparator.comparingInt(Other::which));
-    return all;
+  }
+
+  /// Whether the state at `to` was first reached by the way `way` from the one at `place`.
+  private boolean isFirst(int to, int place, int way) {
+    var reached = order.get(to);
+    return to != 0 && reached.before() == place && reached.way() == way;
   }
 
   /// Goes on to the next of the other runs, if there is one and there are runs left.
@@ -343,59 +526,125 @@ final class StateSearch {
       return;
     }
     var other = others.get(compared);
-    var via = states.get(other.place()).others.get(other.which());
-    at = Onward.comparing(other.place(), states.get(via.place()).on(via.way()));
+    var path = path(graph.placed(other.by().state()));
+    path.add(leg(other.by()));
+    at = new Comparing(order.get(other.to()).state(), path, along(path), new long[0], 0);
   }
 
-  /// One way on from another run to a state ended at `to`: it must be the way the first run to that
-  /// state went, and the last where that was.
-  private void alike(Onward onward, TypedChoices drawn, OptionalInt to) {
-    var taken = onward.took(drawn, to.isPresent());
-    var state = states.get(onward.place());
-    var way = new Way(step(onward, taken), to);
-    var first = state.ways.get(onward.way());
-    var following = following(onward, taken);
-    var after = state.ways.stream().skip(onward.way() + 1L).findFirst().map(Way::step);
-    if (!first.goesAs(way)) {
-      differ(onward, Optional.of(first.step()), Optional.of(way.step()));
-    } else if (after.isPresent() != following.isPresent()) {
-      differ(onward, after, following);
+  /// One way on from another run to a state, `taken`, ended at `to`: it must be the way the first
+  /// run to that state went, and the last where that was.
+  private void alike(Comparing comparing, TypedChoices taken, OptionalInt to) {
+    runs++;
+    int state = comparing.state();
+    var following = Exhaustive.next(taken);
+    var way = new Way(state, comparing.way());
+    var after = new Way(state, comparing.way() + 1);
+    var first = graph.choices(graph.step(way)).values();
+    // their bounds may differ: a bound that matters gives one run a way the other hasn't
+    if (graph.leads(state, way.way()) != to.orElse(StateGraph.NOWHERE)
+        || !Arrays.equals(first, taken.values())) {
+      differ(way, Optional.of(first), new Differing(comparing.from(), Optional.of(taken.values())));
+    } else if (graph.taken(after) != following.isPresent()) {
+      var one = Optional.of(after).filter(graph::taken);
+      differ(
+          one.orElse(way),
+          one.map(another -> graph.choices(graph.step(another)).values()),
+          new Differing(comparing.from(), following));
     } else if (following.isPresent()) {
-      at = onward.onTo(following.get());
+      at = comparing.onTo(following.get());
     } else {
       compared++;
       compare();
     }
   }
 
-  /// Goes on to run the first run to a state and `onward`'s again, to be shown: `one` and `another`
-  /// are the steps they differ at, none where a run has no such step.
-  private void differ(Onward onward, Optional<long[]> one, Optional<long[]> another) {
-    var place = onward.place();
-    at =
-        Showing.of(
-            place,
-            new Differing(states.get(place).first, one),
-            new Differing(onward.from(), another));
+  /// Goes on to run two runs to a state again, to be shown: the first to it goes on by its `way`,
+  /// with `step` or without it, and `another` differently.
+  private void differ(Way way, Optional<long[]> step, Differing another) {
+    var shortest = along(path(graph.placed(way.state())));
+    var before = graph.before(order.stream().map(First::state).iterator(), way);
+    var path = path(graph.placed(before.sent()));
+    before.ways().forEach(taken -> path.add(leg(taken)));
+    var longer = along(path);
+    if (step.isEmpty()) {
+      // nothing the shortest run draws would say whether it has the step
+      at = Showing.of(way.state(), List.of(new Differing(longer, step), another), null);
+      return;
+    }
+    int led = graph.leads(way.state(), way.way());
+    var to = led == StateGraph.NOWHERE ? OptionalInt.empty() : OptionalInt.of(led);
+    var runs = List.of(new Differing(shortest, step), another);
+    at = Showing.of(way.state(), runs, new Longer(longer, to));
+  }
+
+  /// The run `sent` from its way didn't reach the state its ways led to: each is run to in turn, to
+  /// find the first that leads elsewhere.
+  private void strayed(At sent) {
+    ran(sent);
+    var path = sent instanceof Comparing comparing ? comparing.path() : path(placeOf(sent));
+    at = new Retracing(path, 1, sent);
+  }
+
+  private static int placeOf(At sent) {
+    return ((Visiting) sent).place();
+  }
+
+  /// Counts a run that took none of the ways it was for.
+  private void ran(At sent) {
+    if (sent instanceof Comparing) {
+      runs++;
+    } else {
+      graph.ran();
+    }
+  }
+
+  /// The first ways of a run being retraced ended at `to`: where the last of them led elsewhere
+  /// before, two runs to the state before it go on differently.
+  private void retraced(Retracing retracing, OptionalInt to) throws Stopped {
+    ran(retracing.then());
+    var last = retracing.path().get(retracing.ways() - 1);
+    var way = last.way();
+    if (graph.leads(way.state(), way.way()) != to.orElse(StateGraph.NOWHERE)) {
+      var step = Optional.of(graph.choices(last.step()).values());
+      var before = along(retracing.path().subList(0, retracing.ways() - 1));
+      differ(way, step, new Differing(before, step));
+    } else if (retracing.ways() < retracing.path().size()) {
+      at = new Retracing(retracing.path(), retracing.ways() + 1, retracing.then());
+    } else if (retracing.then() instanceof Visiting visiting) {
+      // each led where it did this time, so it's sent again
+      goOn(visiting.place());
+    } else {
+      at = runs >= comparing(most) ? null : retracing.then();
+    }
   }
 
   /// One of the runs that show how two went on differently ended at `to`.
-  private void showed(Showing showing, OptionalInt to) throws Stopped {
+  private void showed(Showing showing, TypedChoices drawn, OptionalInt to) throws Stopped {
     showing.left().remove();
     showing.shown().add(new Went(places.taken(show), to));
-    if (!showing.left().isEmpty()) {
+    if (showing.strays(drawn)) {
+      var longer = Objects.requireNonNull(showing.longer()).run();
+      var one = new Differing(longer, showing.runs().get(0).step());
+      at = Showing.of(showing.state(), List.of(one, showing.runs().get(1)), null);
       return;
     }
+    if (showing.left().isEmpty()) {
+      throw unlike(showing);
+    }
+  }
+
+  /// Two runs to one state go on differently, each as it was shown.
+  private Stopped unlike(Showing showing) {
     var shown = showing.shown().iterator();
     var said = new ArrayList<String>();
     for (var run : showing.runs()) {
       var before = shown.next().taken();
       said.add(wentOn(before, run.step().isPresent() ? shown.next() : null));
     }
-    throw new Stopped(
+    return new Stopped(
         "two runs reach one state, then go on differently",
         List.of(
-            new Fact("state", text(showing.place())),
+            new Fact("state", text(showing.state())),
             new Fact("one run", said.get(0)),
             new Fact("another", said.get(1))),
         "the next step depends on something .inEveryState(…) leaves out: add it");
@@ -426,7 +675,7 @@ final class StateSearch {
 
   /// How many steps the furthest state is from the start: `7 steps`.
   private String steps() {
-    int furthest = states.get(states.size() - 1).first.steps();
+    int furthest = order.get(order.size() - 1).steps();
     return Plain.format("%,d %s", furthest, furthest == 1 ? "step" : "steps");
   }
 
@@ -436,10 +685,10 @@ final class StateSearch {
     return Plain.format(
         "%s passed in every state: %,d, the furthest %s in%s",
         property,
-        states.size(),
+        order.size(),
         steps(),
-        compared < others.size()
-            ? Plain.format(" · %,d of %,d other runs to them compared", compared, others.size())
+        compared < everyOther
+            ? Plain.format(" · %,d of %,d other runs to them compared", compared, everyOther)
             : "");
   }
 
@@ -447,6 +696,6 @@ final class StateSearch {
   String ranOut(String property, String budget) {
     return Plain.format(
         "proptastic: %s passed in %,d %s so far, before its budget of %s ran out%n",
-        property, states.size(), states.size() == 1 ? "state" : "states", budget);
+        property, order.size(), order.size() == 1 ? "state" : "states", budget);
   }
 }

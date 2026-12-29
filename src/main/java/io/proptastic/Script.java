@@ -69,15 +69,36 @@ final class Script<S> {
     private final List<Drawn> steps;
     private final @Nullable Source source;
 
+    /// Whether steps that would be drawn before any is taken are drawn as the run goes, for a
+    /// search over every state to follow it.
+    private final boolean ahead;
+
+    /// Where the step taken last was drawn from, past its flag.
+    private int from;
+
+    /// What the flag that says stop is still to be read from, where it is.
+    private @Nullable Source stops;
+
     Run(List<Drawn> steps) {
       this.steps = List.copyOf(steps);
       this.source = null;
+      this.ahead = false;
     }
 
-    private Run(Source source) {
+    private Run(Source source, boolean ahead) {
       this.steps = new ArrayList<>();
       this.source = source;
+      this.ahead = ahead;
+      this.stops = ahead ? source : null;
       source.swarm().start();
+    }
+
+    /// The run failed. Steps drawn ahead have read the flag that says stop before one fails, so
+    /// these do too: the same choices, for the counterexample.
+    private void failed() {
+      if (stops != null && steps.size() < Steps.LONGEST) {
+        stops.flag(ANOTHER);
+      }
     }
 
     /// The steps drawn so far: all of them, unless they're drawn as the run goes.
@@ -94,9 +115,12 @@ final class Script<S> {
   /// The runs: steps drawn one after another until the flag says stop, or [Steps#LONGEST].
   Domain<Run> runs() {
     if (drawsAsItGoes()) {
-      return Proptastic.domain(Run::new);
+      return Proptastic.domain(source -> new Run(source, false));
     }
     return Proptastic.domain(source -> {
+      if (source.followed()) {
+        return new Run(source, true);
+      }
       int steps = source.openSteps();
       var drawn = new ArrayList<Drawn>();
       while (drawn.size() < Steps.LONGEST) {
@@ -202,12 +226,16 @@ final class Script<S> {
       return at < run.steps.size() ? run.steps.get(at) : null;
     }
     int flag = source.mark();
+    var stops = run.stops;
+    run.stops = null;
     if (run.steps.size() >= Steps.LONGEST || !source.flag(ANOTHER)) {
       return null;
     }
     int step = source.open(Spans.Label.STEP, flag);
-    var drawn = draw(source, drawing.state(), drawing.pool());
+    run.from = source.mark();
+    var drawn = run.ahead ? draw(source) : draw(source, drawing.state(), drawing.pool());
     source.close(step);
+    run.stops = stops;
     run.steps.add(drawn);
     return drawn;
   }
@@ -285,7 +313,12 @@ final class Script<S> {
   interface After<S> {
     default void start(S state) {}
 
+    /// `taken` is the run's own list, which grows as it goes.
     default void step(S state, List<Step> taken) {}
+
+    /// The run took or skipped a step, so is at `state`: one drawn from `source`, from the choice
+    /// `from` on, where the steps are drawn as the run goes.
+    default void took(S state, @Nullable Source source, int from) {}
 
     /// The run took its last step, and none failed: a check that waited for the end makes it.
     default void end() {}
@@ -293,6 +326,15 @@ final class Script<S> {
 
   /// [#play(Run)], telling `after` of the start and of every step taken.
   void play(Run run, After<S> after) throws Throwable {
+    try {
+      played(run, after);
+    } catch (Throwable ended) {
+      run.failed();
+      throw ended;
+    }
+  }
+
+  private void played(Run run, After<S> after) throws Throwable {
     S state = start.get();
     var pool = new Pool();
     var taken = new ArrayList<Step>();
@@ -301,17 +343,17 @@ final class Script<S> {
     var drawing = new Drawing<>(state, pool);
     Drawn drawn;
     for (int at = 0; (drawn = next(run, at, drawing)) != null; at++) {
-      var kind = kinds.get(drawn.kind());
       var arguments = takeable(drawn, state, pool);
-      if (arguments.isEmpty()) {
-        continue;
+      if (arguments.isPresent()) {
+        var kind = kinds.get(drawn.kind());
+        var step = new Step(kind.name(), drawn.arguments(), pins);
+        var kept = take(kind, state, arguments.get(), new Taking(step, taken, pool));
+        if (kept != null) {
+          taken.add(step.keeping(kept));
+          checked(state, taken, after);
+        }
       }
-      var step = new Step(kind.name(), drawn.arguments(), pins);
-      var kept = take(kind, state, arguments.get(), new Taking(step, taken, pool));
-      if (kept != null) {
-        taken.add(step.keeping(kept));
-        checked(state, taken, after);
-      }
+      after.took(state, run.source, run.from);
     }
     after.end();
   }
