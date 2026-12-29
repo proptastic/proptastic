@@ -23,9 +23,6 @@ import org.jspecify.annotations.Nullable;
 /// reached a state goes one step on too: it must go on as the first did, or what the function gives
 /// leaves something out.
 final class StateSearch {
-  /// The most runs it makes: those that visit the states, then those that compare.
-  static final int LIMIT = 2 * Exhaustive.MOST;
-
   private final Places<?> places;
   private final Show show;
   private final int most;
@@ -38,14 +35,22 @@ final class StateSearch {
   private int runs;
   private @Nullable At at = new Starting(false);
 
-  StateSearch(Places<?> places, Show show) {
-    this(places, show, Exhaustive.MOST);
-  }
-
+  /// A search that makes at most `most` runs to visit the states, then as many to compare, up to
+  /// 100,000: the other runs grow far faster than the states, so a search given more to visit would
+  /// spend far longer comparing.
   StateSearch(Places<?> places, Show show, int most) {
     this.places = places;
     this.show = show;
     this.most = most;
+  }
+
+  /// The most runs a search given `most` to visit the states makes, the comparing ones among them.
+  static long limit(int most) {
+    return (long) most + comparing(most);
+  }
+
+  private static int comparing(int most) {
+    return Math.min(most, Exhaustive.MOST);
   }
 
   /// A run to a state: the choices up to where its steps end, and how many steps those are.
@@ -73,14 +78,23 @@ final class StateSearch {
     }
   }
 
-  /// A state reached: the shortest run to it, each way on from there, and the other runs to it.
+  /// The `way`th way on from the state at `place`: a run to where it ends.
+  private record Via(int place, int way) {}
+
+  /// A state reached: the shortest run to it, each way on from there, and the other runs to it, by
+  /// the way each came, as a search keeps many.
   private static final class State {
     final Reaching first;
     final List<Way> ways = new ArrayList<>();
-    final List<Reaching> others = new ArrayList<>();
+    final List<Via> others = new ArrayList<>();
 
     State(Reaching first) {
       this.first = first;
+    }
+
+    /// The shortest run to this state, then its `way`th way on.
+    Reaching on(int way) {
+      return new Reaching(first.then(ways.get(way).step()), first.steps() + 1);
     }
   }
 
@@ -243,7 +257,7 @@ final class StateSearch {
     }
     var first = states.get(place).first;
     if (first.steps() == Steps.LONGEST) {
-      throw tooMany(Plain.format("the %,d steps a run may take", Steps.LONGEST));
+      throw tooMany(Plain.format("the %,d steps a run may take", Steps.LONGEST), "");
     }
     enough();
     at = Onward.visiting(place, first);
@@ -252,25 +266,31 @@ final class StateSearch {
   /// Refuses to go on once its runs are spent.
   private void enough() throws Stopped {
     if (runs >= most) {
-      throw tooMany(Plain.format("%,d runs", Exhaustive.MOST));
+      throw tooMany(Plain.format("%,d runs", most), "allow more with .limit(…), ");
     }
   }
 
-  private Stopped tooMany(String limit) {
+  /// It ran out of `limit`; `more` says how to allow more of it, where that can be.
+  private Stopped tooMany(String limit, String more) {
     return new Stopped(
         limit + " didn't reach every state",
         List.of(
             new Fact("states so far", Plain.format("%,d", states.size())),
             new Fact("the furthest", steps() + " in")),
         "bound what the steps draw or how far the state can go, leave out of .inEveryState(…) what"
-            + " no step depends on, or take it off to sample runs");
+            + " no step depends on, "
+            + more
+            + "or take it off to sample runs");
   }
 
   /// One way on from a state's shortest run ended at `to`.
   private void visited(Onward onward, TypedChoices drawn, OptionalInt to) throws Stopped {
     var taken = onward.took(drawn, to.isPresent());
-    states.get(onward.place()).ways.add(new Way(step(onward, taken), to));
-    to.ifPresent(place -> reached(place, new Reaching(taken.values(), onward.from().steps() + 1)));
+    var ways = states.get(onward.place()).ways;
+    var via = new Via(onward.place(), ways.size());
+    ways.add(new Way(step(onward, taken), to));
+    to.ifPresent(
+        place -> reached(place, via, new Reaching(taken.values(), onward.from().steps() + 1)));
     var following = following(onward, taken);
     if (following.isEmpty()) {
       visit(onward.place() + 1);
@@ -280,12 +300,12 @@ final class StateSearch {
     at = onward.onTo(following.get());
   }
 
-  /// `run` ended at `place`: the first to, or another.
-  private void reached(int place, Reaching run) {
+  /// `run`, which came by `via`, ended at `place`: the first to, or another.
+  private void reached(int place, Via via, Reaching run) {
     if (place == states.size()) {
       states.add(new State(run));
     } else if (run.steps() < Steps.LONGEST) {
-      states.get(place).others.add(run);
+      states.get(place).others.add(via);
     }
   }
 
@@ -318,12 +338,13 @@ final class StateSearch {
 
   /// Goes on to the next of the other runs, if there is one and there are runs left.
   private void compare() {
-    if (compared == others.size() || runs >= most) {
+    if (compared == others.size() || runs >= comparing(most)) {
       at = null;
       return;
     }
     var other = others.get(compared);
-    at = Onward.comparing(other.place(), states.get(other.place()).others.get(other.which()));
+    var via = states.get(other.place()).others.get(other.which());
+    at = Onward.comparing(other.place(), states.get(via.place()).on(via.way()));
   }
 
   /// One way on from another run to a state ended at `to`: it must be the way the first run to that

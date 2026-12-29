@@ -18,6 +18,9 @@ final class Places<S> implements Script.After<S> {
   private final Function<? super S, ?> given;
   private final boolean records;
 
+  /// The most runs a search may take to visit them.
+  private final int most;
+
   /// What the property checks as well, as a spec the steps follow.
   private final Script.After<S> also;
 
@@ -32,9 +35,10 @@ final class Places<S> implements Script.After<S> {
   /// What the last run ended at: null when it didn't, or was asked for since.
   private @Nullable Given last;
 
-  Places(Function<? super S, ?> given, boolean records, Script.After<S> also) {
+  Places(Function<? super S, ?> given, boolean records, int most, Script.After<S> also) {
     this.given = given;
     this.records = records;
+    this.most = most;
     this.also = also;
   }
 
@@ -57,6 +61,10 @@ final class Places<S> implements Script.After<S> {
   public void end() {
     also.end();
     last = new Given(given.apply(state));
+  }
+
+  int most() {
+    return most;
   }
 
   /// The place of the state the last run ended at, a new one for a state not seen before; none when

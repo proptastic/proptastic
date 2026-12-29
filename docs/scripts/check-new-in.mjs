@@ -17,14 +17,27 @@ import { fileURLToPath } from 'node:url';
 import { EDITIONS, NEXT } from '../src/editions.mjs';
 import { items, naming, unreleased } from '../src/lib/released.mjs';
 
+/**
+ * Pages whose own code, not proptastic's, has the name of a word: an order's `limit`, in a guide's
+ * order book. What they name isn't the word, so they carry no badge for it.
+ */
+const THEIR_OWN = {
+  'word:limit': [
+    'guides/finding-a-deadlock.mdx',
+    'guides/follow-a-model.mdx',
+    'guides/from-code-to-design.mdx',
+    'guides/from-design-to-code.mdx',
+  ],
+};
+
 const NEW_IN = /<NewIn\s+item="(?<item>[^"]+)"/g;
 
 /**
  * What one page has: `problems`, each a line saying what's missing; and `stale`, each <NewIn>
  * whose item every release has. `due` is unreleased's map of item to arrivals; `known`, every
- * item a <NewIn> may name.
+ * item a <NewIn> may name; `own`, the items whose name is the page's own code's.
  */
-export function checkPage(text, due, known) {
+export function checkPage(text, due, known, own = new Set()) {
   const lines = text.split('\n');
   const marked = new Set([...text.matchAll(NEW_IN)].map((m) => m.groups.item));
   const problems = [];
@@ -34,7 +47,7 @@ export function checkPage(text, due, known) {
     else if (!due.has(item)) stale.push(item);
   }
   for (const [item, arrivals] of due) {
-    if (marked.has(item)) continue;
+    if (marked.has(item) || own.has(item)) continue;
     const pattern = naming(item);
     const at = lines.findIndex((line) => !/<NewIn\s/.test(line) && pattern.test(line));
     if (at < 0) continue;
@@ -72,7 +85,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const path of pages(docs).sort()) {
     const page = relative(docs, path);
     const text = readFileSync(path, 'utf8');
-    const { problems, stale } = checkPage(text, due, known);
+    const { problems, stale } = checkPage(text, due, known, new Set(Object.keys(THEIR_OWN).filter((item) => THEIR_OWN[item].includes(page))));
     for (const problem of problems) {
       console.error(`${page}: ${problem}`);
       failed = true;

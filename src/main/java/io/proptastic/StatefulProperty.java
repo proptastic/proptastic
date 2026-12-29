@@ -2,6 +2,7 @@ package io.proptastic;
 
 import io.proptastic.core.HowSure;
 import io.proptastic.core.Settings;
+import java.util.OptionalInt;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
@@ -16,6 +17,9 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
 
   /// What tells one state from another, when every state is to be visited.
   private @Nullable Function<? super S, ?> state;
+
+  /// The most runs that may take, when `.limit(n)` says.
+  private OptionalInt limit = OptionalInt.empty();
 
   /// Where this check's runs end, while it runs.
   private @Nullable Places<S> places;
@@ -43,9 +47,10 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /// each state it takes every step there is to take, the states fewest steps in first, so the
   /// first failure is in as few steps as any. The seed draws nothing.
   ///
-  /// It's for a small model: one with more states than 100,000 runs visit, or with states past 50
-  /// steps in, fails, saying how far it got. So does one whose `state` leaves out something the
-  /// next step depends on, where two runs to a state are seen to go on differently.
+  /// It's for a small model: one with more states than 100,000 runs visit, or as many as
+  /// [#limit(int)] says, or with states past 50 steps in, fails, saying how far it got. So does one
+  /// whose `state` leaves out something the next step depends on, where two runs to a state are
+  /// seen to go on differently.
   ///
   /// ```java
   /// // Three lamps, each on or off, and never all on: seven states.
@@ -85,6 +90,33 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /// ```
   public StatefulProperty<S> omnistatewise(Function<? super S, ?> state) {
     return inEveryState(state);
+  }
+
+  /// The most runs [#inEveryState(Function)] may take to visit every state, in place of 100,000:
+  /// `.inEveryState(…).limit(1_000_000)`. It may take as many again, up to 100,000, to check that
+  /// runs to one state go on alike. Each run is taken from the start, so a model of more states
+  /// takes longer: a failure that ran out says how many states it reached.
+  ///
+  /// ```java
+  /// class Dial {
+  ///   int at;
+  ///
+  ///   void turn(int by) {
+  ///     at = (at + by) % 40;
+  ///   }
+  /// }
+  ///
+  /// forAll(steps(Dial::new).step("turn", integers().atLeast(0).atMost(9), Dial::turn))
+  ///     .inEveryState(dial -> dial.at)
+  ///     .limit(400_000)
+  ///     .check();
+  /// ```
+  public StatefulProperty<S> limit(int runs) {
+    if (runs < 1) {
+      throw new IllegalArgumentException(".limit(n) takes at least 1 run: " + runs);
+    }
+    limit = OptionalInt.of(runs);
+    return this;
   }
 
   /// Runs it now against `spec`: after every step, the step taken must be one the spec allows from
@@ -148,6 +180,7 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
       throw new IllegalStateException(
           ".inEveryState(…) visits states one step at a time: take it off to run steps on threads");
     }
+    unlimited();
     return settingsTo(new ThreadedProperty<>(new Threads<>(script, count)));
   }
 
@@ -172,6 +205,7 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /// `after`, told as well where each run ends when every state is to be visited.
   private Script.After<S> visiting(Script.After<S> after) {
     if (state == null) {
+      unlimited();
       return after;
     }
     if (isAmbient()) {
@@ -179,8 +213,17 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
           ".inEveryState(…) draws nothing at random, so .ambient() has no locale or time zone to"
               + " draw: take one of them off");
     }
-    places = new Places<>(state, script.records(), after);
+    places = new Places<>(state, script.records(), limit.orElse(Exhaustive.MOST), after);
     return places;
+  }
+
+  /// Refuses a limit where no state is to be visited, as it would say nothing.
+  private void unlimited() {
+    if (limit.isPresent()) {
+      throw new IllegalStateException(
+          ".limit(…) is how many runs .inEveryState(…) may take to visit every state: add that, or"
+              + " say how many random runs to make with .tries(…)");
+    }
   }
 
   @Override
