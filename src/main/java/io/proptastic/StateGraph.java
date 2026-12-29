@@ -145,10 +145,6 @@ final class StateGraph {
     place(0, 0);
   }
 
-  int size() {
-    return states.size();
-  }
-
   int runs() {
     return runs;
   }
