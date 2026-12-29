@@ -24,6 +24,11 @@ final class Places<S> implements Script.After<S> {
   /// What the property checks as well, as a spec the steps follow.
   private final Script.After<S> also;
 
+  /// What the runs have found, which a run that's followed adds to.
+  private @Nullable StateGraph graph;
+
+  private boolean walks = true;
+
   /// What the test's function gave of a state.
   private record Given(@Nullable Object state) {}
 
@@ -53,7 +58,7 @@ final class Places<S> implements Script.After<S> {
   @Override
   public void step(S state, List<Step> taken) {
     also.step(state, taken);
-    this.taken = List.copyOf(taken);
+    this.taken = taken;
   }
 
   @Override
@@ -61,6 +66,50 @@ final class Places<S> implements Script.After<S> {
   public void end() {
     also.end();
     last = new Given(given.apply(state));
+  }
+
+  /// Tells a run that's followed that a step, drawn from `from` on, left it at `state`: it may have
+  /// `source` draw one more.
+  @Override
+  public void took(S state, Source source, int from) {
+    var found = graph;
+    if (found == null || !source.followed()) {
+      return;
+    }
+    var asks = found.stepped(source, from, Runner::marked, at(state));
+    if (asks != null) {
+      source.goOn(asks);
+    }
+  }
+
+  private StateGraph.Place at(S state) {
+    return new StateGraph.Place() {
+      @Override
+      public int ending() {
+        return placeOf(new Given(given.apply(state)));
+      }
+
+      @Override
+      public int passing() {
+        // the run doesn't end here, so it marks nothing here
+        var ends = Runner.unmarked(() -> new Given(given.apply(state)));
+        return places.getOrDefault(ends, -1);
+      }
+    };
+  }
+
+  /// Says whether a run may take several ways on, as it may where nothing else reads each run.
+  void walks(boolean may) {
+    walks = may;
+  }
+
+  boolean walks() {
+    return walks;
+  }
+
+  /// Has the runs add what they find to `graph`.
+  void finding(StateGraph graph) {
+    this.graph = graph;
   }
 
   int most() {
@@ -75,12 +124,16 @@ final class Places<S> implements Script.After<S> {
     if (ended == null) {
       return OptionalInt.empty();
     }
+    return OptionalInt.of(placeOf(ended));
+  }
+
+  private int placeOf(Given ended) {
     var known = places.putIfAbsent(ended, states.size());
     if (known != null) {
-      return OptionalInt.of(known);
+      return known;
     }
     states.add(ended);
-    return OptionalInt.of(states.size() - 1);
+    return states.size() - 1;
   }
 
   /// The state at `place`, as a failure shows it.

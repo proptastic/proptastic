@@ -27,8 +27,9 @@ class TypedDrawsTest {
 
   /**
    * The engine, which seeds the sequence and runs it, or counts through every sequence for {@code
-   * .exhaustively()}, to explain a failure, its parts and its draws' relations, or to climb toward
-   * a {@code target}, to search for fuzz, and the one class domains draw through.
+   * .exhaustively()}, walks on through every state for no longer than a second, to explain a
+   * failure, its parts and its draws' relations, or to climb toward a {@code target}, to search for
+   * fuzz, and the one class domains draw through.
    */
   private static final List<String> ENGINE =
       List.of(
@@ -43,6 +44,7 @@ class TypedDrawsTest {
           "Parts.java",
           "Relations.java",
           "Source.java",
+          "StateGraph.java",
           "Targeting.java",
           "Trial.java");
 

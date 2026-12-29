@@ -146,7 +146,7 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   public void follows(Spec<S> spec) {
     var following = spec.following(unreachable());
     Property1.Check<Script.Run> run = script::play;
-    var after = visiting(following);
+    var after = visiting(following, true);
     var pass =
         passing(run, values -> script.play((Script.Run) values[0], after), following.later());
     following.floor(pass);
@@ -196,14 +196,15 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /// ```
   public void check() {
     Property1.Check<Script.Run> run = script::play;
-    var after = visiting(new Script.After<S>() {});
+    var after = visiting(new Script.After<S>() {}, false);
     passing(run, values -> script.play((Script.Run) values[0], after))
         .counted(HowSure.Unit.RUNS)
         .write();
   }
 
-  /// `after`, told as well where each run ends when every state is to be visited.
-  private Script.After<S> visiting(Script.After<S> after) {
+  /// `after`, told as well where each run ends when every state is to be visited; `follows` where
+  /// it's a spec, which needs each run to be one it follows from the start.
+  private Script.After<S> visiting(Script.After<S> after, boolean follows) {
     if (state == null) {
       unlimited();
       return after;
@@ -214,6 +215,7 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
               + " draw: take one of them off");
     }
     places = new Places<>(state, script.records(), limit.orElse(Exhaustive.MOST), after);
+    places.walks(!follows);
     return places;
   }
 

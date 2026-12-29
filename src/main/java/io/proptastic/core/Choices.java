@@ -551,6 +551,59 @@ public abstract class Choices {
   }
 
   /**
+   * Choices replayed from {@code prefix}, as {@link #replay} replays them, for a run of steps that
+   * a search over every state follows: it may go on past them ({@link #goOn}).
+   */
+  public static Choices followed(TypedChoices prefix) {
+    return new Followed(prefix);
+  }
+
+  /** A replay that a search over every state follows: see {@link #followed(TypedChoices)}. */
+  private static final class Followed extends Choices {
+    private long[] values;
+    private int size;
+    private int at;
+
+    Followed(TypedChoices prefix) {
+      values = prefix.values();
+      size = values.length;
+    }
+
+    @Override
+    protected long raw(long max, double p) {
+      long value = at < size ? values[at] : 0;
+      at++;
+      return Long.compareUnsigned(value, max) > 0 ? max : value;
+    }
+
+    @Override
+    public boolean followed() {
+      return true;
+    }
+
+    @Override
+    public void goOn(long[] step) {
+      size = at + 1 + step.length;
+      if (size > values.length) {
+        values = Arrays.copyOf(values, size * 2);
+      }
+      values[at] = 1;
+      System.arraycopy(step, 0, values, at + 1, step.length);
+    }
+  }
+
+  /** Whether a search over every state follows a run of steps drawn from these choices. */
+  public boolean followed() {
+    return false;
+  }
+
+  /**
+   * Has the run that's followed read one step more once it has read those it was given: the flag
+   * that says it follows, then {@code step}. Nothing where none is.
+   */
+  public void goOn(long[] step) {}
+
+  /**
    * Choices replayed from {@code prefix}, as {@link #spanned} replays them, but with each of {@code
    * holes} drawn afresh where its span opens: its choices drawn at random, or each 0 where it has
    * no seed, in place of the ones it had, the replay going on after them, however many it took. So
