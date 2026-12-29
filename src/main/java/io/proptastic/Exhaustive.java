@@ -69,9 +69,10 @@ final class Exhaustive {
     var values = drawn.values();
     var bounds = drawn.bounds();
     long least = found;
-    for (int at = 0; at < values.length && least <= most; at++) {
+    for (int at = 0; at < values.length; at++) {
       var left = bounds[at] - values[at];
-      least += Long.compareUnsigned(left, most) > 0 ? most : left;
+      // past 2^63 as unsigned, it's negative
+      least += left < 0 ? most : Math.min(left, most);
     }
     return least;
   }
