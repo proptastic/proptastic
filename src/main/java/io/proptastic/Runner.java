@@ -1482,7 +1482,7 @@ final class Runner {
       this.random = random;
       this.every = every;
       var places = run.spec().places();
-      this.states = places == null ? null : new StateSearch(places, run.show());
+      this.states = places == null ? null : new StateSearch(places, run.show(), places.most());
       var settings = run.settings();
       this.stale =
           (int) entries.stream().filter(entry -> entry.staleUnder(run.fingerprint())).count();
@@ -1490,8 +1490,8 @@ final class Runner {
       // but with no tries asked for, as a replay asks, every entry runs and nothing new (decision
       // 53)
       this.limit =
-          states != null
-              ? entries.size() + StateSearch.LIMIT
+          places != null
+              ? (int) Math.min(Integer.MAX_VALUE, entries.size() + StateSearch.limit(places.most()))
               : every != null
                   ? entries.size() + every.size()
                   : settings.corpusCounts() && settings.tries() > 0
@@ -1732,7 +1732,7 @@ final class Runner {
 
     private void discard(Attempt attempt, long seed) {
       discards.merge(Objects.requireNonNull(attempt.by()), 1, Integer::sum);
-      if (++discarded > limit * DISCARDS_PER_TRY) {
+      if (++discarded > (long) limit * DISCARDS_PER_TRY) {
         var most = most(discards);
         var message = run.gaveUp(most, discarded, tried - 1);
         inconclusive(new Ended(Inconclusive.GAVE_UP, List.of(most.getKey()), message), seed);

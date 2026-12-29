@@ -44,7 +44,7 @@ class InEveryStateTest {
   private static <S> StateSearch searched(Steps<S> steps, Function<S, Object> state, int most)
       throws Throwable {
     var script = steps.script();
-    var places = new Places<S>(state, script.records(), new Script.After<S>() {});
+    var places = new Places<S>(state, script.records(), most, new Script.After<S>() {});
     var search = new StateSearch(places, Show.anywhere(), most);
     var runs = script.runs();
     while (!search.done()) {
@@ -123,11 +123,11 @@ class InEveryStateTest {
     assertThat(stopped(adds, cell -> cell.number, 200))
         .isEqualTo(
             """
-            p failed: 100,000 runs didn't reach every state
+            p failed: 200 runs didn't reach every state
               states so far: 28
                the furthest: 3 steps in
               ! bound what the steps draw or how far the state can go, leave out of .inEveryState(…) \
-            what no step depends on, or take it off to sample runs\
+            what no step depends on, allow more with .limit(…), or take it off to sample runs\
             """);
     var slow = steps(Cell::new).step("add", cell -> cell.number++);
     assertThat(stopped(slow, cell -> cell.number, Exhaustive.MOST))
@@ -146,6 +146,56 @@ class InEveryStateTest {
     int runs = 2 + 4 * 4;
     assertThat(searched(switches(2), cell -> cell.number, runs).done()).isTrue();
     assertThat(stopped(switches(2), cell -> cell.number, runs - 1)).contains("didn't reach every");
+  }
+
+  @Test
+  void aSearchMakesAsManyRunsAsItsGiven() {
+    // two runs of no steps, and four ways on from each of four states
+    forAll(switches(2)).inEveryState(cell -> cell.number).limit(18).check();
+    var stops = forAll(switches(2)).inEveryState(cell -> cell.number).limit(17);
+    assertThatThrownBy(stops::check)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("failed: 17 runs didn't reach every state")
+        .hasMessageContaining("allow more with .limit(…)");
+  }
+
+  @Test
+  void theMostRunsItMakesAreThoseThatVisitAndUpToAHundredThousandThatCompare() {
+    assertThat(StateSearch.limit(17)).isEqualTo(34);
+    assertThat(StateSearch.limit(100_000)).isEqualTo(200_000);
+    assertThat(StateSearch.limit(1_000_000)).isEqualTo(1_100_000);
+    assertThat(StateSearch.limit(Integer.MAX_VALUE)).isEqualTo(Integer.MAX_VALUE + 100_000L);
+  }
+
+  /** Ten times the limit is past an int, and a draw is discarded. */
+  @Test
+  void aLimitOfAsManyRunsAsThereCanBeStillAllowsADiscardedDraw() {
+    var even =
+        steps(Cell::new)
+            .step(
+                "set",
+                integers().atLeast(0).atMost(3),
+                (cell, number) -> {
+                  assume(number % 2 == 0);
+                  cell.number = number;
+                });
+    forAll(even).inEveryState(cell -> cell.number).limit(Integer.MAX_VALUE).check();
+    forAll(even).inEveryState(cell -> cell.number).limit(300_000_000).check();
+  }
+
+  @Test
+  void aLimitNeedsEveryStateAndARun() {
+    var alone = forAll(switches(2)).limit(9);
+    assertThatThrownBy(alone::check)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageStartingWith(".limit(…) is how many runs .inEveryState(…) may take");
+    assertThatThrownBy(() -> alone.threads(2))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageStartingWith(".limit(…)");
+    assertThatThrownBy(() -> alone.limit(0))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(".limit(n) takes at least 1 run: 0");
+    assertThat(alone.limit(1)).isSameAs(alone);
   }
 
   @Test
@@ -284,7 +334,7 @@ class InEveryStateTest {
   void itsRunsAreCountedAsItComesToAState() {
     var slow = steps(Cell::new).step("add", cell -> cell.number++);
     assertThat(stopped(slow, cell -> cell.number, 10))
-        .startsWith("p failed: 100,000 runs didn't reach every state\n  states so far: 9\n");
+        .startsWith("p failed: 10 runs didn't reach every state\n  states so far: 9\n");
   }
 
   /** A run of 50 steps to a state seen before can't go a step on, so there's nothing to compare. */
@@ -351,6 +401,7 @@ class InEveryStateTest {
         new Places<Integer>(
             state -> state,
             true,
+            1,
             new Script.After<>() {
               @Override
               public void start(Integer state) {
@@ -382,7 +433,7 @@ class InEveryStateTest {
                 + System.lineSeparator());
     var unrun =
         new StateSearch(
-            new Places<Cell>(cell -> cell, true, new Script.After<>() {}), Show.anywhere());
+            new Places<Cell>(cell -> cell, true, 1, new Script.After<>() {}), Show.anywhere(), 1);
     assertThat(unrun.ranOut("p", "2s")).startsWith("proptastic: p passed in 1 state so far,");
   }
 

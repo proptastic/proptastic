@@ -115,3 +115,8 @@ test('a badge whose item every release has is listed, and one naming nothing fai
     stale: ['setting:PROPTASTIC_TRIES'],
   });
 });
+
+test("a page whose own code has the word's name needs no badge for it", () => {
+  const page = 'Set it.\n`PROPTASTIC_SKIP` chooses.\n';
+  assert.deepEqual(checkPage(page, due, known, new Set(['setting:PROPTASTIC_SKIP'])), { problems: [], stale: [] });
+});

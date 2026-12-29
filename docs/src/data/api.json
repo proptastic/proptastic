@@ -2648,7 +2648,7 @@
               "name": "inEveryState",
               "anchor": "ineverystate",
               "signature": "StatefulProperty<S> inEveryState(Function<? super S, ?> state)",
-              "doc": "Runs the steps to every state they can reach, in place of random tries, so a pass has checked\nthem all: `.inEveryState(desk -> desk.snapshot())`. `state` gives all that the next step\ndepends on, as a value with `equals`, such as a record, and tells one state from another. From\neach state it takes every step there is to take, the states fewest steps in first, so the\nfirst failure is in as few steps as any. The seed draws nothing.\n\nIt's for a small model: one with more states than 100,000 runs visit, or with states past 50\nsteps in, fails, saying how far it got. So does one whose `state` leaves out something the\nnext step depends on, where two runs to a state are seen to go on differently.\n\n```java\n// Three lamps, each on or off, and never all on: seven states.\nclass Lamps {\n  private final Set<Integer> on = new HashSet<>();\n\n  void press(int lamp) {\n    if (!on.remove(lamp) && on.size() < 2) {\n      on.add(lamp);\n    }\n  }\n}\n\nforAll(steps(Lamps::new)\n        .step(\"press\", integers().atLeast(1).atMost(3), Lamps::press)\n        .invariant(\"never all on\", lamps -> lamps.on.size() < 3))\n    .inEveryState(lamps -> Set.copyOf(lamps.on))\n    .check();\n```",
+              "doc": "Runs the steps to every state they can reach, in place of random tries, so a pass has checked\nthem all: `.inEveryState(desk -> desk.snapshot())`. `state` gives all that the next step\ndepends on, as a value with `equals`, such as a record, and tells one state from another. From\neach state it takes every step there is to take, the states fewest steps in first, so the\nfirst failure is in as few steps as any. The seed draws nothing.\n\nIt's for a small model: one with more states than 100,000 runs visit, or as many as\n[`limit(int)`](#limit) says, or with states past 50 steps in, fails, saying how far it got. So does one\nwhose `state` leaves out something the next step depends on, where two runs to a state are\nseen to go on differently.\n\n```java\n// Three lamps, each on or off, and never all on: seven states.\nclass Lamps {\n  private final Set<Integer> on = new HashSet<>();\n\n  void press(int lamp) {\n    if (!on.remove(lamp) && on.size() < 2) {\n      on.add(lamp);\n    }\n  }\n}\n\nforAll(steps(Lamps::new)\n        .step(\"press\", integers().atLeast(1).atMost(3), Lamps::press)\n        .invariant(\"never all on\", lamps -> lamps.on.size() < 3))\n    .inEveryState(lamps -> Set.copyOf(lamps.on))\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []
@@ -2659,6 +2659,16 @@
               "anchor": "omnistatewise",
               "signature": "StatefulProperty<S> omnistatewise(Function<? super S, ?> state)",
               "doc": "[`inEveryState(Function)`](#ineverystate) by another name: for all desks, omnistatewise.\n\n```java\nclass Lamp {\n  boolean on;\n\n  void press() {\n    on = !on;\n  }\n}\n\nforAll(steps(Lamp::new).step(\"press\", Lamp::press)).omnistatewise(lamp -> lamp.on).check();\n```",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "limit",
+              "anchor": "limit",
+              "signature": "StatefulProperty<S> limit(int runs)",
+              "doc": "The most runs [`inEveryState(Function)`](#ineverystate) may take to visit every state, in place of 100,000:\n`.inEveryState(…).limit(1_000_000)`. It may take as many again, up to 100,000, to check that\nruns to one state go on alike. Each run is taken from the start, so a model of more states\ntakes longer: a failure that ran out says how many states it reached.\n\n```java\nclass Dial {\n  int at;\n\n  void turn(int by) {\n    at = (at + by) % 40;\n  }\n}\n\nforAll(steps(Dial::new).step(\"turn\", integers().atLeast(0).atMost(9), Dial::turn))\n    .inEveryState(dial -> dial.at)\n    .limit(400_000)\n    .check();\n```",
               "params": [],
               "returns": "",
               "throws": []

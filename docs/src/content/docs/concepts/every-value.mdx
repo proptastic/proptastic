@@ -512,7 +512,7 @@ The same step from "north is red" went two ways, as it depends on the other ligh
 
 | What happens | What the test does |
 |---|---|
-| 100,000 runs didn't reach every state | fails, with how many states it saw and how far in |
+| 100,000 runs, or as many as you allow, didn't reach every state | fails, with how many states it saw and how far in |
 | A state is 50 steps in, the longest a run may be | fails the same way |
 | Every state was visited, but there were too many other runs to compare | passes, and says how many it compared |
 | The time budget ran out | passes, and says how many states it saw so far |
@@ -524,5 +524,10 @@ A counter that only goes up never runs out of states. To make a model small enou
 - **Stop the state growing:** refuse the step past a limit, as the real thing often does.
 - **Leave out what no step reads,** such as a log or a total.
 - **Or sample:** without <Word name="inEveryState" />, the same test draws random runs.
+
+If the model is small but its draws are wide, allow more runs instead: add
+<Word name="limit" /><NewIn item="word:limit" /> after <Word name="inEveryState" />, with the most runs it may take.
+They add up quickly. A shop taking payments and refunds of up to 18 gold needs 97,238 runs; one of
+up to 100 needs 16 million, which took one computer about four minutes and 2.3 GB of memory.
 
 <Word name="omnistatewise" /><NewIn item="word:omnistatewise" /> is <Word name="inEveryState" /> by another name.
