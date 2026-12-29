@@ -37,6 +37,14 @@ until the next release gathers it here.
   at its ninth item, seldom found before, is found from every seed tried; a bug that needs every
   step takes at most a third more tries. A stateful seed draws other runs than it did; saved
   failures, corpus entries and pins replay as before (decision 222).
+- **A long search of every state is about three times faster, and holds far less.** Past 100,000
+  runs, `.inEveryState(…)` has a run walk on to the next step not yet taken, in place of starting
+  another: a shop of up to 100 gold, 80,601 states, takes 14 seconds and 0.9 GB, from 44 seconds and
+  6.3 GB. It visits the same states, and a failure still takes the fewest steps (decision 225).
+- **A property no longer slows down as its project grows.** Each one read every other property's
+  line in `properties.json` again before it wrote its own. In a project of 300 properties, 100 tries
+  of an integer take 1.9 ms in place of 3. A pass also finds sooner that its draws have too many
+  values for `.exhaustively()`. The same seed draws the same values.
 
 ### Fixes
 
@@ -134,6 +142,9 @@ until the next release gathers it here.
   steps taken. A failed step or a discarded try reports otherwise. The `pin` and `facts` masks
   now take a fact stacked under its key, as a stateful failure prints it. Rust, Swift and C#
   adopt it in their own pull requests.
+- **`just bench` times a property's run.** It runs the scenarios every edition of proptastic times by
+  the same names, each in a JVM of its own, and prints its first check and the median of those after
+  it. `just bench list` picks some and `--slow` adds those that take minutes.
 
 ## 1.3.0 (24 Dec 2026)
 
