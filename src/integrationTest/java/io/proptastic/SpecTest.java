@@ -14,6 +14,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -42,9 +43,11 @@ class SpecTest {
     int value;
   }
 
+  private static final String LAST = "\\n/\\\\ last = <<\\\"%s\\\">>";
+
   /** TLC's dump of a counter from 0 to 2: Inc, and Reset, which no step here takes. */
   private Path graph(boolean last) throws IOException {
-    var history = last ? "\\n/\\\\ last = <<\\\"%s\\\">>" : "";
+    var history = last ? LAST : "";
     var lines =
         List.of(
             "strict digraph DiskGraph {",
@@ -181,6 +184,38 @@ class SpecTest {
         .seed(1)
         .tries(100)
         .follows(spec);
+  }
+
+  /** How many steps visiting every state of a ring of six takes, following its spec. */
+  private int visiting(int walksAfter) throws IOException {
+    var lines = new ArrayList<>(List.of("strict digraph DiskGraph {"));
+    for (int x = 0; x < 6; x++) {
+      var start = x == 0 ? ",style = filled" : "";
+      lines.add("%d [label=\"/\\\\ x = %d%s\"%s]".formatted(x + 1, x, LAST.formatted("On"), start));
+      lines.add("%d -> %d [label=\"On\",color=\"black\"];".formatted(x + 1, (x + 1) % 6 + 1));
+    }
+    lines.add("}");
+    var file = Files.write(dir.resolve("ring.dot"), lines);
+    var taken = new int[1];
+    forAll(
+            steps(Counter::new)
+                .step(
+                    "on",
+                    counter -> {
+                      taken[0]++;
+                      counter.value = (counter.value + 1) % 6;
+                    }))
+        .inEveryState(counter -> counter.value)
+        .walkingAfter(walksAfter)
+        .follows(
+            spec("Ring", file, (Counter counter) -> Map.of("x", counter.value), counter -> true));
+    return taken[0];
+  }
+
+  /** The spec follows each run from its start, a step at a time, so none goes on for another. */
+  @Test
+  void noRunThatFollowsASpecWalksOn() throws IOException {
+    assertEquals(visiting(Integer.MAX_VALUE), visiting(0));
   }
 
   @Test

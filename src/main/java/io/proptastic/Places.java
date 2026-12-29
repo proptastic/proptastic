@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Function;
@@ -21,13 +22,13 @@ final class Places<S> implements Script.After<S> {
   /// The most runs a search may take to visit them.
   private final int most;
 
+  private final int walksAfter;
+
   /// What the property checks as well, as a spec the steps follow.
   private final Script.After<S> also;
 
   /// What the runs have found, which a run that's followed adds to.
   private StateGraph graph;
-
-  private boolean walks = true;
 
   /// What the test's function gave of a state.
   private record Given(@Nullable Object state) {}
@@ -40,10 +41,16 @@ final class Places<S> implements Script.After<S> {
   /// What the last run ended at: null when it didn't, or was asked for since.
   private @Nullable Given last;
 
-  Places(Function<? super S, ?> given, boolean records, int most, Script.After<S> also) {
+  Places(
+      Function<? super S, ?> given,
+      boolean records,
+      int most,
+      int walksAfter,
+      Script.After<S> also) {
     this.given = given;
     this.records = records;
     this.most = most;
+    this.walksAfter = walksAfter;
     this.also = also;
     this.graph = new StateGraph(most);
   }
@@ -72,10 +79,10 @@ final class Places<S> implements Script.After<S> {
   /// Tells a run that's followed that a step, drawn from `from` on, left it at `state`: it may have
   /// `source` draw one more.
   @Override
-  public void took(S state, Source source, int from) {
+  public void took(S state, @Nullable Source source, int from) {
     var asks = graph.stepped(source, from, Runner::marked, at(state));
     if (asks != null) {
-      source.goOn(asks);
+      Objects.requireNonNull(source).goOn(asks);
     }
   }
 
@@ -95,13 +102,9 @@ final class Places<S> implements Script.After<S> {
     };
   }
 
-  /// Says whether a run may take several ways on, as it may where nothing else reads each run.
-  void walks(boolean may) {
-    walks = may;
-  }
-
-  boolean walks() {
-    return walks;
+  /// After how many runs they may each take several ways on.
+  int walksAfter() {
+    return walksAfter;
   }
 
   /// Has the runs add what they find to `graph`.

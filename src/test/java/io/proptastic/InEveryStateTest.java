@@ -44,7 +44,8 @@ class InEveryStateTest {
   private static <S> StateSearch searched(Steps<S> steps, Function<S, Object> state, int most)
       throws Throwable {
     var script = steps.script();
-    var places = new Places<S>(state, script.records(), most, new Script.After<S>() {});
+    var places =
+        new Places<S>(state, script.records(), most, Exhaustive.MOST, new Script.After<S>() {});
     var search = new StateSearch(places, Show.anywhere(), most);
     var runs = script.runs();
     while (!search.done()) {
@@ -402,6 +403,7 @@ class InEveryStateTest {
             state -> state,
             true,
             1,
+            1,
             new Script.After<>() {
               @Override
               public void start(Integer state) {
@@ -433,7 +435,9 @@ class InEveryStateTest {
                 + System.lineSeparator());
     var unrun =
         new StateSearch(
-            new Places<Cell>(cell -> cell, true, 1, new Script.After<>() {}), Show.anywhere(), 1);
+            new Places<Cell>(cell -> cell, true, 1, 1, new Script.After<>() {}),
+            Show.anywhere(),
+            1);
     assertThat(unrun.ranOut("p", "2s")).startsWith("proptastic: p passed in 1 state so far,");
   }
 

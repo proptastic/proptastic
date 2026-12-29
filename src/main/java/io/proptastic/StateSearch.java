@@ -38,14 +38,8 @@ final class StateSearch {
   /// The states in the order the fewest steps reach them.
   private final List<First> order = new ArrayList<>(List.of(new First(0, 0, 0, 0, 0)));
 
-  /// Where each state is in [#order], or -1 for one not yet in it.
-  private int[] placed = {0};
-
   /// The shortest run to the state being gone on from.
   private Reaching from = Reaching.START;
-
-  /// After how many runs they walk on.
-  private int walksAfter = Exhaustive.MOST;
 
   /// Whether a run has been followed, as each is from then on.
   private boolean followed;
@@ -76,12 +70,6 @@ final class StateSearch {
     this.most = most;
     this.graph = new StateGraph(most);
     places.finding(graph);
-  }
-
-  /// This search, its runs walking on after `runs` of them: for tests.
-  StateSearch walkingAfter(int runs) {
-    walksAfter = runs;
-    return this;
   }
 
   /// How many of the other runs are kept to compare: for tests.
@@ -304,7 +292,7 @@ final class StateSearch {
   /// needs each run to take one way, and from then on, as a state's shortest run is then put
   /// together from others' steps. Whether it's followed.
   boolean follows(boolean may) {
-    boolean walks = may && graph.runs() >= walksAfter;
+    boolean walks = may && graph.runs() >= places.walksAfter();
     if (at instanceof Visiting visiting && (walks || followed)) {
       graph.follow(order.get(visiting.place()).state(), from.steps(), walks);
     } else if (at instanceof Comparing comparing && followed) {
@@ -321,7 +309,7 @@ final class StateSearch {
   int went(TypedChoices drawn) throws Stopped {
     var ran = Objects.requireNonNull(at);
     var to = places.place();
-    var walked = graph.ended(to.isPresent() ? null : drawn);
+    var walked = graph.ended(drawn);
     if (walked != null && !walked.arrived()) {
       strayed(ran);
       return 0;
@@ -413,22 +401,15 @@ final class StateSearch {
 
   /// Puts each state first reached from the state at `place` next in the order.
   private void placeFrom(int place) {
-    int known = placed.length;
-    if (known < graph.size()) {
-      placed = Arrays.copyOf(placed, Math.max(graph.size(), known + (known >> 1)));
-      Arrays.fill(placed, known, placed.length, -1);
-    }
     var first = order.get(place);
     int state = first.state();
-    int[] steps = null;
+    var steps = graph.steps(state);
     for (int way = 0; way < graph.ways(state); way++) {
       int to = graph.leads(state, way);
-      if (to == StateGraph.NOWHERE || placed[to] >= 0) {
-        continue;
+      if (to != StateGraph.NOWHERE && graph.placed(to) < 0) {
+        graph.place(to, order.size());
+        order.add(new First(to, place, way, steps[way], first.steps() + 1));
       }
-      steps = steps == null ? graph.steps(state) : steps;
-      placed[to] = order.size();
-      order.add(new First(to, place, way, steps[way], first.steps() + 1));
     }
   }
 
@@ -445,7 +426,6 @@ final class StateSearch {
 
   /// The run that takes the ways of `path`.
   private Reaching along(List<Leg> path) {
-    var run = Reaching.START;
     int size = path.stream().mapToInt(leg -> 1 + graph.choices(leg.step()).size()).sum();
     var choices = new long[size];
     int at = 0;
@@ -456,7 +436,7 @@ final class StateSearch {
         choices[at++] = step.value(choice);
       }
     }
-    return path.isEmpty() ? run : new Reaching(choices, path.size());
+    return new Reaching(choices, path.size());
   }
 
   private Leg leg(Way way) {
@@ -526,8 +506,8 @@ final class StateSearch {
       int ways = first.steps() + 1 < Steps.LONGEST ? graph.ways(first.state()) : 0;
       for (int way = 0; way < ways; way++) {
         int to = graph.leads(first.state(), way);
-        if (to != StateGraph.NOWHERE && !isFirst(placed[to], place, way)) {
-          found.other(placed[to], new Way(first.state(), way));
+        if (to != StateGraph.NOWHERE && !isFirst(graph.placed(to), place, way)) {
+          found.other(graph.placed(to), new Way(first.state(), way));
         }
       }
     }
@@ -546,7 +526,7 @@ final class StateSearch {
       return;
     }
     var other = others.get(compared);
-    var path = path(placed[other.by().state()]);
+    var path = path(graph.placed(other.by().state()));
     path.add(leg(other.by()));
     at = new Comparing(order.get(other.to()).state(), path, along(path), new long[0], 0);
   }
@@ -581,13 +561,9 @@ final class StateSearch {
   /// Goes on to run two runs to a state again, to be shown: the first to it goes on by its `way`,
   /// with `step` or without it, and `another` differently.
   private void differ(Way way, Optional<long[]> step, Differing another) {
-    var shortest = along(path(placed[way.state()]));
+    var shortest = along(path(graph.placed(way.state())));
     var before = graph.before(order.stream().map(First::state).iterator(), way);
-    if (before.ways().isEmpty()) {
-      at = Showing.of(way.state(), List.of(new Differing(shortest, step), another), null);
-      return;
-    }
-    var path = path(placed[before.sent()]);
+    var path = path(graph.placed(before.sent()));
     before.ways().forEach(taken -> path.add(leg(taken)));
     var longer = along(path);
     if (step.isEmpty()) {

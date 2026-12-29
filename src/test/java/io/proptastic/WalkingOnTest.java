@@ -20,6 +20,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,8 +87,10 @@ class WalkingOnTest {
 
     Searched(Steps<S> steps, Function<S, Object> state, Limits limits) {
       script = steps.script();
-      places = new Places<>(state, script.records(), limits.most(), new Script.After<>() {});
-      search = new StateSearch(places, Show.anywhere(), limits.most()).walkingAfter(limits.after());
+      places =
+          new Places<>(
+              state, script.records(), limits.most(), limits.after(), new Script.After<>() {});
+      search = new StateSearch(places, Show.anywhere(), limits.most());
       may = limits.may();
     }
 
@@ -584,6 +587,118 @@ class WalkingOnTest {
     assertThat(stuck[0]).isTrue();
   }
 
+  /**
+   * Two places, gone round by up to 2, whose key leaves out the steps taken so far: they say the
+   * most a step may go round by, one that's {@code discarded}, and one that's {@code skipped}.
+   */
+  private static Found fickle(IntUnaryOperator most, IntUnaryOperator discarded, int skipped) {
+    var steps =
+        steps(At::new)
+            .step(
+                "go",
+                fromState((At at) ->
+                    integers()
+                        .atLeast(0)
+                        .atMost(most.applyAsInt(at.steps))
+                        .map(by -> {
+                          assume(by != discarded.applyAsInt(at.steps));
+                          return by;
+                        })),
+                (at, by) -> {
+                  assume(by != skipped);
+                  at.steps++;
+                  at.place = (at.place + by) % 2;
+                });
+    return found(steps, at -> at.place, 0);
+  }
+
+  private static final int NONE = 9;
+
+  @Test
+  void aRunShownHasTheStepItsSaidToTakeOrHasnt() {
+    // after two steps, not at the start, it may go by 2
+    assertThat(fickle(taken -> taken % 3 == 0 ? 1 : 2, taken -> NONE, 0).said())
+        .contains("one run: no steps, then has no such step to take\n")
+        .contains("another: go(1), go(1), then go(2) → 0\n");
+    // from the start it may only go by 0, or by 1, which it skips
+    assertThat(fickle(taken -> taken % 2 == 0 ? 1 : 2, taken -> NONE, 1).said())
+        .contains("one run: go(0), then go(2) → 0\n")
+        .contains("another: no steps, then has no such step to take\n");
+  }
+
+  @Test
+  void aRunShownWhoseStepIsDiscardedIsTheShortest() {
+    var found = fickle(taken -> taken % 2 == 0 ? 2 : 0, taken -> taken % 2, NONE);
+    assertThat(found.said())
+        .contains("one run: no steps, then a step whose draw is discarded\n")
+        .contains("another: go(2), then go(0) → 0\n");
+    // once: the longer run that found it isn't run to be shown
+    assertThat(found.tries()).isEqualTo(9);
+  }
+
+  @Test
+  void eachRunMadeAgainToFindWhereOneStrayedCountsToItsOwnLimit() {
+    // one that compares strays: the runs made again leave fewer to compare
+    assertThat(found(sticking(14), ring -> ring.at, Limits.after(3).most(14)).said())
+        .contains("4 of 7 other runs to them compared");
+    // one that visits does: they leave fewer to visit
+    assertThat(found(sticking(8), ring -> ring.at, Limits.after(3).most(15)).said())
+        .contains("15 runs didn't reach every state");
+    // and once they've all been made, it isn't sent again
+    assertThat(found(sticking(8), ring -> ring.at, Limits.after(3).most(10)).tries()).isEqualTo(11);
+  }
+
+  /** A dial of 40 turned by up to 2, which {@code turned} may fail. */
+  private static StatefulProperty<Dial> small(Turned turned) {
+    return forAll(
+            steps(Dial::new)
+                .step(
+                    "turn",
+                    integers().atLeast(0).atMost(2),
+                    (dial, by) -> dial.at = (dial.at + by + turned.by(dial.at, by)) % 40))
+        .inEveryState(dial -> dial.at)
+        .walkingAfter(0);
+  }
+
+  @Test
+  void ofFailuresOnlyWalksMeetTheFirstIsShown() {
+    var failed = new ArrayList<Integer>();
+    var sticks =
+        small((at, by) -> {
+          if (by == 1 && (at == 5 || at == 20) && !failed.contains(at)) {
+            failed.add(at);
+            throw new IllegalStateException("sticks at " + at);
+          }
+          return 0;
+        });
+    assertThatThrownBy(sticks::check).hasMessageContaining("sticks at " + 5);
+    assertThat(failed).containsExactly(5, 20);
+  }
+
+  @Test
+  void aBudgetSpentOnceAWalkFailedEndsTheSearchAsItDid() {
+    System.setProperty(Settings.BUDGET, "1s");
+    try {
+      var sticks =
+          small((at, by) -> {
+            if (at == 5 && by == 1) {
+              try {
+                Thread.sleep(1100);
+              } catch (InterruptedException interrupted) {
+                throw new AssertionError(interrupted);
+              }
+              throw new IllegalStateException("sticks");
+            }
+            return 0;
+          });
+      assertThatThrownBy(sticks::check)
+          .hasMessageContaining("sticks")
+          .hasMessageContaining("failed after 14 tries");
+    } finally {
+      System.clearProperty(Settings.BUDGET);
+    }
+  }
+
   /** Its budget spent, a search with a walk's failure still to say makes that run last. */
   @Test
   void aSearchStoppedEarlyStillFailsAsAWalkDid() throws StateSearch.Stopped {
@@ -593,26 +708,30 @@ class WalkingOnTest {
                 "turn",
                 integers().atLeast(0).atMost(9),
                 (dial, by) -> {
-                  if (dial.at == 5 && by == 0) {
+                  if ((dial.at == 5 || dial.at == 6) && by == 0) {
                     throw new IllegalStateException("sticks");
                   }
                   dial.at = (dial.at + by) % 40;
                 });
     var searched = new Searched<>(turns, dial -> dial.at, Limits.after(0));
     var search = searched.search;
-    while (true) {
-      assertThat(search.breaks()).isFalse();
+    assertThat(search.breaks()).isFalse();
+    var broke = new ArrayList<String>();
+    while (broke.size() < 2) {
       var made = searched.made();
-      if (!made.failure().isEmpty()) {
+      if (made.failure().isEmpty()) {
+        search.went(made.choices().drawn());
+      } else {
         assertThat(search.failed(made.choices().drawn())).isPositive();
-        break;
+        broke.add(made.choices().drawn().text());
       }
-      search.went(made.choices().drawn());
     }
     assertThat(search.breaking()).isFalse();
     assertThat(search.breaks()).isTrue();
     assertThat(search.breaking()).isTrue();
-    assertThat(searched.made().failure()).endsWith("threw: turn(0)");
+    var again = searched.made();
+    assertThat(again.failure()).endsWith("threw: turn(0)");
+    assertThat(again.choices().drawn().text()).isEqualTo(broke.get(0)).isNotEqualTo(broke.get(1));
   }
 
   @Test

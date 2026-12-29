@@ -65,8 +65,13 @@ class StateGraphTest {
 
   @Test
   void aWalkGoesOnForASecond() {
-    assertThat(StateGraph.tookLong(TimeUnit.SECONDS.toNanos(1))).isFalse();
-    assertThat(StateGraph.tookLong(TimeUnit.SECONDS.toNanos(1) + 1)).isTrue();
+    var now = new long[] {-5};
+    var graph = new StateGraph(9, () -> now[0]);
+    graph.follow(0, 0, true);
+    now[0] += TimeUnit.SECONDS.toNanos(1);
+    assertThat(on(graph, 0, 1)).isTrue();
+    now[0]++;
+    assertThat(on(graph, 0, 2)).isFalse();
   }
 
   /**
@@ -80,7 +85,7 @@ class StateGraphTest {
     for (int state : passing) {
       on(graph, 0, state);
     }
-    return java.util.Objects.requireNonNull(graph.ended(null)).arrived();
+    return java.util.Objects.requireNonNull(graph.ended(STEP)).arrived();
   }
 
   @Test
@@ -117,7 +122,7 @@ class StateGraphTest {
     assertThat(graph.failed()).isEqualTo(1);
     graph.follow(0, 0, true);
     assertThat(on(graph, 1, 1)).isFalse();
-    assertThat(graph.ended(null)).isEqualTo(new StateGraph.Walked(true, 1));
+    assertThat(graph.ended(STEP)).isEqualTo(new StateGraph.Walked(true, 1));
     // taken by a run straight to it, it's as any other
     graph.took(1, STEP, 0);
     graph.follow(0, 0, true);
@@ -135,7 +140,7 @@ class StateGraphTest {
   void aStepThatDrawsNothingIsAWayToo() {
     var graph = new StateGraph(9);
     graph.took(0, TypedChoices.empty(), 0);
-    assertThat(graph.steps(0)).hasSize(1);
+    assertThat(graph.steps(0)).containsExactly(1);
     assertThat(graph.asks(0)).isNull();
   }
 

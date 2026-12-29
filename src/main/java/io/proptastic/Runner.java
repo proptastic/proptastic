@@ -1577,18 +1577,15 @@ final class Runner {
       if (states == null || !by.equals("every")) {
         return ran;
       }
-      // a run did fail, though it passes now
-      var attempt = states.breaking() && !ran.failed() ? Objects.requireNonNull(brokeOnAWalk) : ran;
+      // that run did fail, whether or not it does now
+      var attempt = states.breaking() ? Objects.requireNonNull(brokeOnAWalk) : ran;
       try {
-        if (!attempt.failed()) {
-          tried += states.went(attempt.drawn());
-          return attempt;
-        }
-        int ways = states.failed(attempt.drawn());
+        boolean failed = attempt.failed();
+        int ways = failed ? states.failed(attempt.drawn()) : states.went(attempt.drawn());
         tried += ways;
-        if (ways > 0) {
+        if (failed && ways > 0) {
           brokeOnAWalk = brokeOnAWalk == null ? attempt : brokeOnAWalk;
-          return null;
+          attempt = null;
         }
         return attempt;
       } catch (StateSearch.Stopped stopped) {
@@ -1785,8 +1782,7 @@ final class Runner {
     /// one way.
     private Choices states(StateSearch states) {
       var next = states.next();
-      boolean walks = counts.isEmpty() && Objects.requireNonNull(run.spec().places()).walks();
-      return states.follows(walks) ? Choices.followed(next) : Choices.replay(next);
+      return states.follows(counts.isEmpty()) ? Choices.followed(next) : Choices.replay(next);
     }
 
     /// Whether the try that's running is a corpus entry's.

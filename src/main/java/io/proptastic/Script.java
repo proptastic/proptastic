@@ -316,9 +316,9 @@ final class Script<S> {
     /// `taken` is the run's own list, which grows as it goes.
     default void step(S state, List<Step> taken) {}
 
-    /// The run drew a step from `source`, from the choice `from` on, and took it or skipped it, so
-    /// is at `state`; only where the steps are drawn as the run goes.
-    default void took(S state, Source source, int from) {}
+    /// The run took or skipped a step, so is at `state`: one drawn from `source`, from the choice
+    /// `from` on, where the steps are drawn as the run goes.
+    default void took(S state, @Nullable Source source, int from) {}
 
     /// The run took its last step, and none failed: a check that waited for the end makes it.
     default void end() {}
@@ -353,9 +353,7 @@ final class Script<S> {
           checked(state, taken, after);
         }
       }
-      if (run.source != null) {
-        after.took(state, run.source, run.from);
-      }
+      after.took(state, run.source, run.from);
     }
     after.end();
   }

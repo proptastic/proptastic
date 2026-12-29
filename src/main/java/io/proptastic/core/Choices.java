@@ -562,7 +562,8 @@ public abstract class Choices {
         return 0;
       }
       long value = prefix.value(at++);
-      return Long.compareUnsigned(value, max) > 0 ? max : value;
+      // the smaller of them, unsigned
+      return Math.min(value ^ Long.MIN_VALUE, max ^ Long.MIN_VALUE) ^ Long.MIN_VALUE;
     }
   }
 

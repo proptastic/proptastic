@@ -7,8 +7,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import org.jspecify.annotations.Nullable;
 
 /// What a search over every state has found: each state, by its place, the order it was first told
@@ -41,6 +43,9 @@ final class StateGraph {
 
     /// Whether a run that went on failed on the next way, left for a run straight to it.
     boolean left;
+
+    /// Where the state is in the order the search goes on from them, -1 for not yet in it.
+    int placed = -1;
 
     /// The run that took the last way went on from where it led.
     void wentOn() {
@@ -79,7 +84,7 @@ final class StateGraph {
   private static final class Walk {
     final int sent;
     final int lead;
-    final long began = System.nanoTime();
+    final long began;
 
     /// Whether it may go on past the way it was sent to take.
     boolean goesOn;
@@ -97,10 +102,11 @@ final class StateGraph {
 
     int ways;
 
-    Walk(int sent, int lead, boolean goesOn) {
+    Walk(int sent, int lead, boolean goesOn, long began) {
       this.sent = sent;
       this.lead = lead;
       this.goesOn = goesOn;
+      this.began = began;
       this.at = lead == 0 ? sent : -1;
     }
   }
@@ -120,6 +126,9 @@ final class StateGraph {
 
   private final int most;
 
+  /// The time, in nanoseconds.
+  private final LongSupplier clock;
+
   /// The runs made to visit, each way a run took counted as one.
   private int runs;
 
@@ -127,7 +136,13 @@ final class StateGraph {
 
   /// Nothing found but the state at the start, which `most` runs may go on from.
   StateGraph(int most) {
+    this(most, System::nanoTime);
+  }
+
+  StateGraph(int most, LongSupplier clock) {
     this.most = most;
+    this.clock = clock;
+    place(0, 0);
   }
 
   int size() {
@@ -156,6 +171,15 @@ final class StateGraph {
   /// Where a way that was taken leads.
   int leads(int state, int way) {
     return states.get(state).to[way] & ~WENT_ON;
+  }
+
+  /// Where `state` is in the order the search goes on from them, or -1.
+  int placed(int state) {
+    return states.get(state).placed;
+  }
+
+  void place(int state, int placed) {
+    states.get(state).placed = placed;
   }
 
   boolean taken(Way way) {
@@ -211,12 +235,11 @@ final class StateGraph {
   /// The step drawn as `choices` after the step `before`, added to the tree if it's new.
   private int after(int before, TypedChoices choices) {
     var step = steps.get(before);
-    if (step.after != 0 && steps.get(step.after).choices.equals(choices)) {
-      return step.after;
-    }
     int added = steps.size();
     if (step.after == 0) {
       step.after = added;
+    } else if (steps.get(step.after).choices.equals(choices)) {
+      return step.after;
     } else {
       var found = forks.putIfAbsent(new Fork(before, choices), added);
       if (found != null) {
@@ -230,7 +253,7 @@ final class StateGraph {
   /// The next run is sent to `state`, `lead` steps in, and `goesOn` past the way it takes from
   /// there, or stops where it says.
   void follow(int state, int lead, boolean goesOn) {
-    walk = new Walk(state, lead, goesOn);
+    walk = new Walk(state, lead, goesOn, clock.getAsLong());
   }
 
   /// Where a run being followed is after a step: asked only where it matters.
@@ -245,13 +268,15 @@ final class StateGraph {
   /// The run drew one step more, its choices those `source` drew from `from` on, past the flag that
   /// says it follows, and is at `place`: the choices to ask for its next step, where it goes on.
   /// Not once it `marked` a label, as it's then a run to count by itself.
-  long @Nullable [] stepped(Source source, int from, BooleanSupplier marked, Place place) {
+  long @Nullable [] stepped(
+      @Nullable Source source, int from, BooleanSupplier marked, Place place) {
     var walk = this.walk;
     if (walk == null) {
       return null;
     }
     walk.steps++;
-    walk.drew = source.mark();
+    var drew = Objects.requireNonNull(source);
+    walk.drew = drew.mark();
     if (walk.steps == walk.lead) {
       walk.at = place.passing() == walk.sent ? walk.sent : -1;
     }
@@ -262,7 +287,7 @@ final class StateGraph {
     walk.from = walk.at;
     walk.at = to;
     walk.ways++;
-    took(walk.from, source.since(from), to);
+    took(walk.from, drew.since(from), to);
     var asks = stops(walk, marked) || states.get(to).left ? null : asks(to);
     walk.goesOn = asks != null;
     if (walk.goesOn) {
@@ -275,25 +300,20 @@ final class StateGraph {
     return marked.getAsBoolean()
         || walk.steps == Steps.LONGEST
         || spent()
-        || tookLong(System.nanoTime() - walk.began);
+        || clock.getAsLong() - walk.began > LONG;
   }
 
-  /// Whether a run that has gone on for `nanos` has for as long as it may.
-  static boolean tookLong(long nanos) {
-    return nanos > LONG;
-  }
-
-  /// The run that was followed ended, all it had drawn `discarded`, or null where it wasn't: how it
-  /// went, or null if none was.
-  @Nullable Walked ended(@Nullable TypedChoices discarded) {
+  /// The run that was followed ended, having drawn `drawn`: how it went, or null if none was. One
+  /// still to go on when it ended had its next draw discarded.
+  @Nullable Walked ended(TypedChoices drawn) {
     var walk = this.walk;
     this.walk = null;
     if (walk == null) {
       return null;
     }
-    if (discarded != null && walk.goesOn && walk.at >= 0) {
-      int from = Math.min(walk.drew + 1, discarded.size());
-      took(walk.at, discarded.slice(from, discarded.size()), NOWHERE);
+    if (walk.goesOn && walk.at >= 0) {
+      int from = Math.min(walk.drew + 1, drawn.size());
+      took(walk.at, drawn.slice(from, drawn.size()), NOWHERE);
       walk.ways++;
     }
     return new Walked(walk.at >= 0, walk.ways);

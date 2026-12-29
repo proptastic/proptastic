@@ -21,6 +21,9 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /// The most runs that may take, when `.limit(n)` says.
   private OptionalInt limit = OptionalInt.empty();
 
+  /// After how many runs `.inEveryState(…)`'s walk on.
+  private int walksAfter = Exhaustive.MOST;
+
   /// Where this check's runs end, while it runs.
   private @Nullable Places<S> places;
 
@@ -146,7 +149,8 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   public void follows(Spec<S> spec) {
     var following = spec.following(unreachable());
     Property1.Check<Script.Run> run = script::play;
-    var after = visiting(following, true);
+    // a spec follows each run from its start, so none walks on
+    var after = visiting(following, Integer.MAX_VALUE);
     var pass =
         passing(run, values -> script.play((Script.Run) values[0], after), following.later());
     following.floor(pass);
@@ -196,15 +200,15 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
   /// ```
   public void check() {
     Property1.Check<Script.Run> run = script::play;
-    var after = visiting(new Script.After<S>() {}, false);
+    var after = visiting(new Script.After<S>() {}, walksAfter);
     passing(run, values -> script.play((Script.Run) values[0], after))
         .counted(HowSure.Unit.RUNS)
         .write();
   }
 
-  /// `after`, told as well where each run ends when every state is to be visited; `follows` where
-  /// it's a spec, which needs each run to be one it follows from the start.
-  private Script.After<S> visiting(Script.After<S> after, boolean follows) {
+  /// `after`, told as well where each run ends when every state is to be visited, the runs walking
+  /// on after `walksAfter` of them.
+  private Script.After<S> visiting(Script.After<S> after, int walksAfter) {
     if (state == null) {
       unlimited();
       return after;
@@ -214,9 +218,15 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
           ".inEveryState(…) draws nothing at random, so .ambient() has no locale or time zone to"
               + " draw: take one of them off");
     }
-    places = new Places<>(state, script.records(), limit.orElse(Exhaustive.MOST), after);
-    places.walks(!follows);
+    places =
+        new Places<>(state, script.records(), limit.orElse(Exhaustive.MOST), walksAfter, after);
     return places;
+  }
+
+  /// This property, its runs walking on after `runs` of them: for tests.
+  StatefulProperty<S> walkingAfter(int runs) {
+    walksAfter = runs;
+    return this;
   }
 
   /// Refuses a limit where no state is to be visited, as it would say nothing.
