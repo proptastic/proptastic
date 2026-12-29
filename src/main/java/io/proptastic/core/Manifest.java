@@ -10,6 +10,8 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -64,6 +66,16 @@ public final class Manifest {
 
   private static final Object TURN = new Object();
 
+  /**
+   * What this JVM wrote last, held under {@link #TURN}. A suite's properties each record
+   * themselves, so reading the manifest for each one costs more with every property the suite has:
+   * while the file still says what was written last, its lines are known without reading them.
+   */
+  private static Optional<Written> last = Optional.empty();
+
+  /** A manifest's text as it was written, and its lines by their quoted {@code id}. */
+  record Written(String text, SortedMap<String, String> lines) {}
+
   /** Records {@code property}, its fields in {@link #FIELDS}' order, under {@code dir}. */
   public static void record(Path dir, Map<String, Object> property) {
     if (!Events.on()) {
@@ -95,15 +107,9 @@ public final class Manifest {
 
   private static void write(Path dir, String id, String line) throws IOException {
     var file = dir.resolve(FILE);
-    var lines = new TreeMap<String, String>();
-    if (Files.exists(file)) {
-      for (var kept : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-        var said = LINE.matcher(kept.endsWith(",") ? kept.substring(0, kept.length() - 1) : kept);
-        if (said.matches()) {
-          lines.put(said.group("id"), said.group());
-        }
-      }
-    }
+    var found = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
+    var lines = known(last, found);
+    last = Optional.empty();
     lines.put(id, line);
     var text =
         Plain.format(
@@ -112,5 +118,27 @@ public final class Manifest {
     var temp = Files.createTempFile(dir, "properties", ".tmp");
     Files.writeString(temp, text, StandardCharsets.UTF_8);
     Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    last = Optional.of(new Written(text, lines));
+  }
+
+  /**
+   * The lines of the manifest {@code found}: those written {@code last}, while it's what {@code
+   * found} still says, else read from it.
+   */
+  static SortedMap<String, String> known(Optional<Written> last, String found) {
+    return last.filter(written -> written.text().equals(found))
+        .map(Written::lines)
+        .orElseGet(() -> read(found));
+  }
+
+  private static SortedMap<String, String> read(String text) {
+    var lines = new TreeMap<String, String>();
+    for (var kept : text.lines().toList()) {
+      var said = LINE.matcher(kept.endsWith(",") ? kept.substring(0, kept.length() - 1) : kept);
+      if (said.matches()) {
+        lines.put(said.group("id"), said.group());
+      }
+    }
+    return lines;
   }
 }

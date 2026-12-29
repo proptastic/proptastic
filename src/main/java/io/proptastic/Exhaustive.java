@@ -49,6 +49,9 @@ final class Exhaustive {
       }
       // Up to 100,000 kept: without their spans, which a replay works out again (decision 108)
       found.add(drawn.withSpans(Spans.none()));
+      if (atLeast(found.size(), drawn, most) > most) {
+        return Optional.empty();
+      }
       var next = next(drawn);
       if (next.isEmpty()) {
         return Optional.of(List.copyOf(found));
@@ -56,6 +59,21 @@ final class Exhaustive {
       prefix = next.get();
     }
     return Optional.empty();
+  }
+
+  /// The fewest sequences there can be, `found` of them so far, `drawn` the last, or some number
+  /// past `most`: each choice still takes the values up to its bound in turn, each at least one
+  /// sequence of its own, so a domain with too many is told by its first few draws, not after
+  /// counting to `most`.
+  private static long atLeast(int found, TypedChoices drawn, int most) {
+    var values = drawn.values();
+    var bounds = drawn.bounds();
+    long least = found;
+    for (int at = 0; at < values.length && least <= most; at++) {
+      var left = bounds[at] - values[at];
+      least += Long.compareUnsigned(left, most) > 0 ? most : left;
+    }
+    return least;
   }
 
   /// `sideAndSizeAgree passed all 24 ways it draws · 2 discarded`: what a pass of every value

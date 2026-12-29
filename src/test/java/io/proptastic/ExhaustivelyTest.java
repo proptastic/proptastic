@@ -9,6 +9,7 @@ import io.proptastic.core.PropertyFailure;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /** .exhaustively(): every value the draws can take, once each, simplest first (decision 47). */
@@ -28,6 +29,32 @@ class ExhaustivelyTest {
         .allow("nondeterministic", "counts its checks")
         .check((flag, letter) -> seen.add(flag + letter));
     assertThat(seen).hasSize(6).doesNotHaveDuplicates().startsWith("falsea");
+  }
+
+  /** How many draws it took to count {@code domain}'s sequences, up to 100, or find too many. */
+  private static int drawsToCount(Domain<?> domain, boolean fits) {
+    var drew = new AtomicInteger();
+    var every =
+        Exhaustive.every(
+            choices -> {
+              drew.incrementAndGet();
+              domain.drawFrom(new Source(choices));
+            },
+            100);
+    assertThat(every.isPresent()).isEqualTo(fits);
+    return drew.get();
+  }
+
+  /**
+   * So a random pass, which counts its domains' ways for its hint, never counts far for nothing.
+   */
+  @Test
+  void aDomainWithTooManyIsToldByItsFirstDraws() {
+    assertThat(drawsToCount(integers().atLeast(0).atMost(99), true)).isEqualTo(100);
+    assertThat(drawsToCount(integers().atLeast(0).atMost(100), false)).isEqualTo(1);
+    assertThat(drawsToCount(longs(), false)).isEqualTo(1);
+    // each element adds its flag's other way and its own
+    assertThat(drawsToCount(lists(booleans()), false)).isLessThan(100);
   }
 
   @Test
