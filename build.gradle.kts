@@ -528,6 +528,19 @@ val checkCasePairsTable by tasks.registering {
 }
 tasks.check { dependsOn(checkCasePairsTable) }
 
+// What times the library's run of a property, scenario by scenario, each in a JVM of its own: the
+// scenarios every edition times by the same names (`just bench`).
+val bench: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath
+}
+tasks.register<JavaExec>("bench") {
+    description = "Times the library's run of a property, scenario by scenario."
+    group = "verification"
+    classpath = bench.runtimeClasspath
+    mainClass = "bench.Bench"
+}
+
 // The docs' examples, compiled and run by the build: every claim a page makes is checked by
 // running it. DocsTest holds each page's code blocks (docs/src/content/docs) to the code here,
 // and each failure a page shows to the failure the property prints.
