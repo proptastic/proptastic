@@ -387,7 +387,8 @@ class OutputTest {
   @Test
   void theHintIsOnlyForAsManyWaysAsExhaustivelyRuns() {
     var most =
-        printed(() -> forAll(integers().atLeast(1).atMost(100_000)).tries(100_001).check(n -> {}));
+        printed(
+            () -> forAll(integers().atLeast(1).atMost(100_000)).tries(100_001).check(number -> {}));
     assertTrue(
         most.strip()
             .endsWith(
@@ -395,7 +396,8 @@ class OutputTest {
         most);
     assertEquals(
         "",
-        printed(() -> forAll(integers().atLeast(1).atMost(100_001)).tries(100_001).check(n -> {})));
+        printed(() ->
+            forAll(integers().atLeast(1).atMost(100_001)).tries(100_001).check(number -> {})));
   }
 
   @Test
