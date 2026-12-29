@@ -1469,6 +1469,10 @@ final class Runner {
     int discarded;
     int fromCorpus;
     int duplicates;
+
+    /// Whether so many random inputs were ones a corpus entry already ran that no more are drawn.
+    private boolean onlyDuplicates;
+
     int next;
     boolean ranOut;
     int tried = 1;
@@ -1524,11 +1528,7 @@ final class Runner {
 
     /// Every try, until one fails, which throws, or the limit or the budget is reached.
     void run(Store store, Optional<Corpus> corpus, long seed) {
-      while (tried <= limit
-          && !everyRan()
-          && !replayIsOver()
-          && !tooManyDuplicates()
-          && !outOfTime()) {
+      while (!over()) {
         var labels = new LinkedHashMap<String, Boolean>();
         var scores = new LinkedHashMap<String, Double>();
         var attempt = visited(next(labels, scores), seed);
@@ -1549,7 +1549,7 @@ final class Runner {
     private boolean uncounted(Attempt attempt, long seed) {
       counted(attempt, seed);
       if (DUPLICATE.equals(attempt.by())) {
-        duplicates++;
+        onlyDuplicates = tooManyDuplicates();
         return true;
       }
       if (attempt.discarded()) {
@@ -1557,6 +1557,17 @@ final class Runner {
         return true;
       }
       return false;
+    }
+
+    /// Whether there's nothing more to try: the limit or the budget was reached, or all there is
+    /// ran. A search over every state keeps to its own limit, but for the runs that show why it
+    /// stops.
+    private boolean over() {
+      return onlyDuplicates
+          || (states == null && tried > limit)
+          || everyRan()
+          || replayIsOver()
+          || outOfTime();
     }
 
     /// Tells the search over every state, if there is one, how the run it asked for went: the
@@ -1682,10 +1693,10 @@ final class Runner {
       return ranOut;
     }
 
-    /// Whether too many random inputs were ones a corpus entry already ran, which aren't run again
-    /// or counted.
+    /// Counts a random input a corpus entry already ran, which isn't run again or counted, and
+    /// whether there have been too many.
     private boolean tooManyDuplicates() {
-      return duplicates > limit * DISCARDS_PER_TRY;
+      return ++duplicates > limit * DISCARDS_PER_TRY;
     }
 
     /// A random draw, for the health checks, judged once their window is full.

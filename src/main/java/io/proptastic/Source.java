@@ -284,12 +284,6 @@ public final class Source {
     return choices.followed();
   }
 
-  /// Whether what ended a run discards it, in place of failing it: a draw rejected, or one past the
-  /// choices it was given.
-  static boolean discards(Throwable ended) {
-    return ended instanceof Rejected || ended instanceof Choices.Overrun;
-  }
-
   /// Has a run that's followed draw one step more, `step` its choices, after those it was given.
   void goOn(long[] step) {
     choices.goOn(step);

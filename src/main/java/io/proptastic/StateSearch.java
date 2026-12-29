@@ -84,6 +84,11 @@ final class StateSearch {
     return this;
   }
 
+  /// How many of the other runs are kept to compare: for tests.
+  int kept() {
+    return others.size();
+  }
+
   /// The most runs a search given `most` to visit the states makes, the comparing ones among them.
   static long limit(int most) {
     return (long) most + comparing(most);
@@ -240,10 +245,9 @@ final class StateSearch {
         return false;
       }
       var asked = runs.get(0).with();
-      return !shown.get(0).to().equals(OptionalInt.of(state))
-          || !shown.get(1).to().equals(longer.to())
-          || drawn.size() < asked.length
-          || !Arrays.equals(drawn.slice(0, asked.length).values(), asked);
+      var ended = shown.stream().map(Went::to).toList();
+      return !ended.equals(List.of(OptionalInt.of(state), longer.to()))
+          || !Arrays.equals(Arrays.copyOf(drawn.values(), asked.length), asked);
     }
   }
 

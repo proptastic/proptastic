@@ -76,8 +76,8 @@ final class Script<S> {
     /// Where the step taken last was drawn from, past its flag.
     private int from;
 
-    /// Whether the flag that says stop is still to be read.
-    private boolean stops;
+    /// What the flag that says stop is still to be read from, where it is.
+    private @Nullable Source stops;
 
     Run(List<Drawn> steps) {
       this.steps = List.copyOf(steps);
@@ -89,15 +89,15 @@ final class Script<S> {
       this.steps = new ArrayList<>();
       this.source = source;
       this.ahead = ahead;
-      this.stops = ahead;
+      this.stops = ahead ? source : null;
       source.swarm().start();
     }
 
     /// The run failed. Steps drawn ahead have read the flag that says stop before one fails, so
     /// these do too: the same choices, for the counterexample.
     private void failed() {
-      if (stops && source != null && steps.size() < Steps.LONGEST) {
-        source.flag(ANOTHER);
+      if (stops != null && steps.size() < Steps.LONGEST) {
+        stops.flag(ANOTHER);
       }
     }
 
@@ -226,8 +226,8 @@ final class Script<S> {
       return at < run.steps.size() ? run.steps.get(at) : null;
     }
     int flag = source.mark();
-    boolean stops = run.stops;
-    run.stops = false;
+    var stops = run.stops;
+    run.stops = null;
     if (run.steps.size() >= Steps.LONGEST || !source.flag(ANOTHER)) {
       return null;
     }
@@ -329,9 +329,7 @@ final class Script<S> {
     try {
       played(run, after);
     } catch (Throwable ended) {
-      if (!Source.discards(ended)) {
-        run.failed();
-      }
+      run.failed();
       throw ended;
     }
   }

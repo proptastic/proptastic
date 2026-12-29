@@ -25,7 +25,7 @@ final class Places<S> implements Script.After<S> {
   private final Script.After<S> also;
 
   /// What the runs have found, which a run that's followed adds to.
-  private @Nullable StateGraph graph;
+  private StateGraph graph;
 
   private boolean walks = true;
 
@@ -45,6 +45,7 @@ final class Places<S> implements Script.After<S> {
     this.records = records;
     this.most = most;
     this.also = also;
+    this.graph = new StateGraph(most);
   }
 
   @Override
@@ -72,11 +73,7 @@ final class Places<S> implements Script.After<S> {
   /// `source` draw one more.
   @Override
   public void took(S state, Source source, int from) {
-    var found = graph;
-    if (found == null || !source.followed()) {
-      return;
-    }
-    var asks = found.stepped(source, from, Runner::marked, at(state));
+    var asks = graph.stepped(source, from, Runner::marked, at(state));
     if (asks != null) {
       source.goOn(asks);
     }

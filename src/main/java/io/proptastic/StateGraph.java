@@ -30,7 +30,7 @@ final class StateGraph {
   private static final int[] NONE = {};
 
   /// A state's ways on.
-  private static final class Ways {
+  static final class Ways {
     /// Where each way taken so far leads, in the order `.exhaustively()` runs a draw's values.
     int[] to = NONE;
 
@@ -211,7 +211,7 @@ final class StateGraph {
   /// The step drawn as `choices` after the step `before`, added to the tree if it's new.
   private int after(int before, TypedChoices choices) {
     var step = steps.get(before);
-    if (step.after != 0 && same(steps.get(step.after).choices, choices)) {
+    if (step.after != 0 && steps.get(step.after).choices.equals(choices)) {
       return step.after;
     }
     int added = steps.size();
@@ -225,11 +225,6 @@ final class StateGraph {
     }
     steps.add(new Step(choices, before));
     return added;
-  }
-
-  /// Whether two steps drew the same choices under the same bounds.
-  private static boolean same(TypedChoices one, TypedChoices other) {
-    return one.equals(other);
   }
 
   /// The next run is sent to `state`, `lead` steps in, and `goesOn` past the way it takes from

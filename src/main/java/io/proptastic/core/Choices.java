@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.stream.LongStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -536,18 +537,33 @@ public abstract class Choices {
   }
 
   private static Choices replay(TypedChoices prefix, boolean spanning) {
-    return new Choices(spanning) {
-      private int at;
+    return new Replay(prefix, spanning);
+  }
 
-      @Override
-      protected long raw(long max, double p) {
-        if (at >= prefix.size()) {
-          return 0;
-        }
-        long value = prefix.value(at++);
-        return Long.compareUnsigned(value, max) > 0 ? max : value;
+  /** Choices read back from a prefix, then all 0. */
+  private static class Replay extends Choices {
+    private TypedChoices prefix;
+    private int at;
+
+    Replay(TypedChoices prefix, boolean spanning) {
+      super(spanning);
+      this.prefix = prefix;
+    }
+
+    /** Reads {@code next} from here on. */
+    void read(TypedChoices next) {
+      prefix = next;
+      at = 0;
+    }
+
+    @Override
+    protected long raw(long max, double p) {
+      if (at >= prefix.size()) {
+        return 0;
       }
-    };
+      long value = prefix.value(at++);
+      return Long.compareUnsigned(value, max) > 0 ? max : value;
+    }
   }
 
   /**
@@ -559,21 +575,9 @@ public abstract class Choices {
   }
 
   /** A replay that a search over every state follows: see {@link #followed(TypedChoices)}. */
-  private static final class Followed extends Choices {
-    private long[] values;
-    private int size;
-    private int at;
-
+  private static final class Followed extends Replay {
     Followed(TypedChoices prefix) {
-      values = prefix.values();
-      size = values.length;
-    }
-
-    @Override
-    protected long raw(long max, double p) {
-      long value = at < size ? values[at] : 0;
-      at++;
-      return Long.compareUnsigned(value, max) > 0 ? max : value;
+      super(prefix, false);
     }
 
     @Override
@@ -583,12 +587,8 @@ public abstract class Choices {
 
     @Override
     public void goOn(long[] step) {
-      size = at + 1 + step.length;
-      if (size > values.length) {
-        values = Arrays.copyOf(values, size * 2);
-      }
-      values[at] = 1;
-      System.arraycopy(step, 0, values, at + 1, step.length);
+      read(
+          TypedChoices.untyped(LongStream.concat(LongStream.of(1), LongStream.of(step)).toArray()));
     }
   }
 
