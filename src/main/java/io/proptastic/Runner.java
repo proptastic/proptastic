@@ -1638,7 +1638,7 @@ final class Runner {
     /// Counts a random input a corpus entry already ran, which isn't run again or counted, and
     /// whether there have been too many.
     private boolean tooManyDuplicates() {
-      return ++duplicates > (long) limit * DISCARDS_PER_TRY;
+      return ++duplicates > limit * DISCARDS_PER_TRY;
     }
 
     /// A run of the search over every state, told to it, or a random draw, for the health checks,
