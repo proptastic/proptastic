@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.stream.LongStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -536,19 +537,72 @@ public abstract class Choices {
   }
 
   private static Choices replay(TypedChoices prefix, boolean spanning) {
-    return new Choices(spanning) {
-      private int at;
-
-      @Override
-      protected long raw(long max, double p) {
-        if (at >= prefix.size()) {
-          return 0;
-        }
-        long value = prefix.value(at++);
-        return Long.compareUnsigned(value, max) > 0 ? max : value;
-      }
-    };
+    return new Replay(prefix, spanning);
   }
+
+  /** Choices read back from a prefix, then all 0. */
+  private static class Replay extends Choices {
+    private TypedChoices prefix;
+    private int at;
+
+    Replay(TypedChoices prefix, boolean spanning) {
+      super(spanning);
+      this.prefix = prefix;
+    }
+
+    /** Reads {@code next} from here on. */
+    void read(TypedChoices next) {
+      prefix = next;
+      at = 0;
+    }
+
+    @Override
+    protected long raw(long max, double p) {
+      if (at >= prefix.size()) {
+        return 0;
+      }
+      long value = prefix.value(at++);
+      // the smaller of them, unsigned
+      return Math.min(value ^ Long.MIN_VALUE, max ^ Long.MIN_VALUE) ^ Long.MIN_VALUE;
+    }
+  }
+
+  /**
+   * Choices replayed from {@code prefix}, as {@link #replay} replays them, for a run of steps that
+   * a search over every state follows: it may go on past them ({@link #goOn}).
+   */
+  public static Choices followed(TypedChoices prefix) {
+    return new Followed(prefix);
+  }
+
+  /** A replay that a search over every state follows: see {@link #followed(TypedChoices)}. */
+  private static final class Followed extends Replay {
+    Followed(TypedChoices prefix) {
+      super(prefix, false);
+    }
+
+    @Override
+    public boolean followed() {
+      return true;
+    }
+
+    @Override
+    public void goOn(long[] step) {
+      read(
+          TypedChoices.untyped(LongStream.concat(LongStream.of(1), LongStream.of(step)).toArray()));
+    }
+  }
+
+  /** Whether a search over every state follows a run of steps drawn from these choices. */
+  public boolean followed() {
+    return false;
+  }
+
+  /**
+   * Has the run that's followed read one step more once it has read those it was given: the flag
+   * that says it follows, then {@code step}. Nothing where none is.
+   */
+  public void goOn(long[] step) {}
 
   /**
    * Choices replayed from {@code prefix}, as {@link #spanned} replays them, but with each of {@code

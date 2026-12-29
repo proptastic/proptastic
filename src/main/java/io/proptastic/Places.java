@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Function;
@@ -21,8 +22,13 @@ final class Places<S> implements Script.After<S> {
   /// The most runs a search may take to visit them.
   private final int most;
 
+  private final int walksAfter;
+
   /// What the property checks as well, as a spec the steps follow.
   private final Script.After<S> also;
+
+  /// What the runs have found, which a run that's followed adds to.
+  private StateGraph graph;
 
   /// What the test's function gave of a state.
   private record Given(@Nullable Object state) {}
@@ -35,11 +41,18 @@ final class Places<S> implements Script.After<S> {
   /// What the last run ended at: null when it didn't, or was asked for since.
   private @Nullable Given last;
 
-  Places(Function<? super S, ?> given, boolean records, int most, Script.After<S> also) {
+  Places(
+      Function<? super S, ?> given,
+      boolean records,
+      int most,
+      int walksAfter,
+      Script.After<S> also) {
     this.given = given;
     this.records = records;
     this.most = most;
+    this.walksAfter = walksAfter;
     this.also = also;
+    this.graph = new StateGraph(most);
   }
 
   @Override
@@ -53,7 +66,7 @@ final class Places<S> implements Script.After<S> {
   @Override
   public void step(S state, List<Step> taken) {
     also.step(state, taken);
-    this.taken = List.copyOf(taken);
+    this.taken = taken;
   }
 
   @Override
@@ -61,6 +74,42 @@ final class Places<S> implements Script.After<S> {
   public void end() {
     also.end();
     last = new Given(given.apply(state));
+  }
+
+  /// Tells a run that's followed that a step, drawn from `from` on, left it at `state`: it may have
+  /// `source` draw one more.
+  @Override
+  public void took(S state, @Nullable Source source, int from) {
+    var asks = graph.stepped(source, from, Runner::marked, at(state));
+    if (asks != null) {
+      Objects.requireNonNull(source).goOn(asks);
+    }
+  }
+
+  private StateGraph.Place at(S state) {
+    return new StateGraph.Place() {
+      @Override
+      public int ending() {
+        return placeOf(new Given(given.apply(state)));
+      }
+
+      @Override
+      public int passing() {
+        // the run doesn't end here, so it marks nothing here
+        var ends = Runner.unmarked(() -> new Given(given.apply(state)));
+        return places.getOrDefault(ends, -1);
+      }
+    };
+  }
+
+  /// After how many runs they may each take several ways on.
+  int walksAfter() {
+    return walksAfter;
+  }
+
+  /// Has the runs add what they find to `graph`.
+  void finding(StateGraph graph) {
+    this.graph = graph;
   }
 
   int most() {
@@ -75,12 +124,16 @@ final class Places<S> implements Script.After<S> {
     if (ended == null) {
       return OptionalInt.empty();
     }
+    return OptionalInt.of(placeOf(ended));
+  }
+
+  private int placeOf(Given ended) {
     var known = places.putIfAbsent(ended, states.size());
     if (known != null) {
-      return OptionalInt.of(known);
+      return known;
     }
     states.add(ended);
-    return OptionalInt.of(states.size() - 1);
+    return states.size() - 1;
   }
 
   /// The state at `place`, as a failure shows it.
