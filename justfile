@@ -27,6 +27,12 @@ setup:
 start-here:
     @cat .github/start-here.txt
 
+# Times the library's run of a property, scenario by scenario, or those the arguments pick:
+# just bench list --slow
+[group('run')]
+bench *args:
+    {{ gradle }} --quiet bench --args="$*"
+
 # Compiles and packages the library, without the checks
 [group('build')]
 build:
