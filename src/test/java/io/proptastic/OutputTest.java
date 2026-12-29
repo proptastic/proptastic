@@ -385,6 +385,20 @@ class OutputTest {
   }
 
   @Test
+  void theHintIsOnlyForAsManyWaysAsExhaustivelyRuns() {
+    var most =
+        printed(() -> forAll(integers().atLeast(1).atMost(100_000)).tries(100_001).check(n -> {}));
+    assertTrue(
+        most.strip()
+            .endsWith(
+                " passed 100,001 tries · this draws 100,000 ways: .exhaustively() checks them all"),
+        most);
+    assertEquals(
+        "",
+        printed(() -> forAll(integers().atLeast(1).atMost(100_001)).tries(100_001).check(n -> {})));
+  }
+
+  @Test
   void oneWayIsSaidInTheSingular() {
     assertEquals(
         "p passed 1 try · this draws 1 way: .exhaustively() checks them all",

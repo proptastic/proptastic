@@ -620,9 +620,10 @@ final class Runner {
       return new AssertionError(message);
     }
 
-    /// A random pass over draws with no more values than it tried: how to check them all.
+    /// A random pass over draws with no more values than it tried, nor than `.exhaustively()` runs:
+    /// how to check them all.
     private void hintExhaustively(int ran) {
-      Exhaustive.every(this::draw, ran)
+      Exhaustive.every(this::draw, Math.min(ran, Exhaustive.MOST))
           .ifPresent(every ->
               System.out.println(
                   Colour.painted(Exhaustive.hint(caller.shown(), ran, every.size()))));
