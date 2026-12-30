@@ -519,6 +519,7 @@ expected: <title> but was: <tıtle>
 aTitleLowersTheSameEverywhere failed after 3 tries (seed 0x5eed)
   shrunk counterexample: locale = tr
                  pin it: .seed(0x5eed)  // no source form for this input
+                 replay: PROPTASTIC_REPLAY=pt1_a0e23459_1 ./gradlew test --tests 'FormatsTest.aTitleLowersTheSameEverywhere'
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'FormatsTest.aTitleLowersTheSameEverywhere'
 ```
 

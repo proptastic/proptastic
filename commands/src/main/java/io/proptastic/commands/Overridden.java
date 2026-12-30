@@ -105,9 +105,13 @@ public record Overridden(
   }
 
   /**
-   * The tries asked for, {@code --replay}'s none or {@code --tries}, when the property's differ.
+   * The tries asked for, {@code --replay}'s none or {@code --tries}, when the property's differ; a
+   * replay token asks for none of its own.
    */
   private static Optional<Difference> tries(Options options, Manifest.Property property) {
+    if (Replay.value(options).isPresent()) {
+      return Optional.empty();
+    }
     var tries =
         options.flag("replay")
             ? Optional.of(Map.entry("--replay", "0"))

@@ -25,7 +25,9 @@ If a few slow properties hold up the job, `PROPTASTIC_BUDGET=2s` stops each afte
 [Profiles and budgets](/concepts/profiles-and-budgets/) has the profiles, and the budget.
 
 Each run picks a new seed, so each tries different inputs. A failure prints its seed and a
-`rerun:` line, which runs it again exactly, on your own machine.
+`rerun:` line, which runs it again exactly, on your own machine. Where the input came from what CI
+had kept, the corpus or a last counterexample, a `replay:` line does, as it
+[holds the input itself](/concepts/seeds-and-replay/#the-replay-line).
 
 ## Keep what a failure left
 

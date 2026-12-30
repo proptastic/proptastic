@@ -139,10 +139,12 @@ public record Run(Options asked, List<String> args, Said said) {
 
   /**
    * The properties the manifests in {@code modules} have, and those the options choose. {@code
-   * --seed} is checked first, before any manifest, as the tests would each refuse a wrong one.
+   * --seed} and {@code --replay}'s token are checked first, before any manifest, as the tests would
+   * each refuse a wrong one.
    */
   public Plan plan(List<Module> modules) {
     Seed.asked(asked, args, said.spelling());
+    Replay.token(asked);
     var known = Module.known(modules);
     var chosen = new Select(known, args, said.spelling()).selected(asked);
     boolean bare = !Select.chooses(asked);
@@ -166,18 +168,26 @@ public record Run(Options asked, List<String> args, Said said) {
               variables.put("PROPTASTIC_" + setting.toUpperCase(java.util.Locale.ROOT), value));
     }
     if (asked.flag("replay")) {
-      asked
-          .value("tries")
-          .ifPresent(tries -> {
-            throw Failure.Code.OPTION_VALUE.with(
-                "--replay runs no new tries, so it doesn't go with --tries="
-                    + tries
-                    + ": give one or the other.");
-          });
-      variables.put("PROPTASTIC_TRIES", "0");
+      replayed(variables);
     }
     flagged(variables);
     return variables;
+  }
+
+  /** {@code --replay}'s variable: no new tries, or its token. */
+  private void replayed(Map<String, String> variables) {
+    asked
+        .value("tries")
+        .ifPresent(tries -> {
+          throw Failure.Code.OPTION_VALUE.with(
+              "--replay runs no new tries, so it doesn't go with --tries="
+                  + tries
+                  + ": give one or the other.");
+        });
+    Replay.token(asked)
+        .ifPresentOrElse(
+            token -> variables.put("PROPTASTIC_REPLAY", token),
+            () -> variables.put("PROPTASTIC_TRIES", "0"));
   }
 
   private void flagged(Map<String, String> variables) {
@@ -186,6 +196,9 @@ public record Run(Options asked, List<String> args, Said said) {
     }
     if (asked.flag("statistics")) {
       variables.put("PROPTASTIC_STATISTICS", "on");
+    }
+    if (asked.flag("tokens")) {
+      variables.put("PROPTASTIC_TOKENS", "on");
     }
   }
 

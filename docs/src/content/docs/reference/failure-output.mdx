@@ -3,6 +3,7 @@ title: Failure output
 description: Every fact a failure prints and every rule for how it's laid out, each shown as proptastic prints it, for people and for the tools that read it.
 ---
 
+import NewIn from '../../../components/NewIn.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -91,7 +92,8 @@ Swift Testing's own lines come first: the issue, with the file and the line of t
 - **The header** is `<test> failed after N tries (seed 0x…)`, or `failed on example N of M` for a
   pinned example, which has no seed.
 - **The facts**, in this order, each only when it applies: `shrunk counterexample` (or
-  `counterexample` when it wasn't shrunk), `fails for any`, `tzdb`, `pin it`, `rerun`.
+  `counterexample` when it wasn't shrunk), `fails for any`, `tzdb`, `pin it`, `replay`,
+  `rerun`.
 - **`tzdb`** is the version of the time zone database, when the input drew a value in a region
   zone: [Dates and times](/guides/dates/#time-zones) shows one. Replaying a counterexample saved
   under another version, a `!` line says so, as the zone's rules may have changed.
@@ -106,6 +108,11 @@ Swift Testing's own lines come first: the issue, with the file and the line of t
 - **A draw that follows another** is said by it, `a = 0, b = a + 1`:
   equal, one more, one less or negated, where both have names and the failure holds whatever the
   earlier one is. The pin keeps both values.
+- **`replay`** is printed when the pin or the seed can't bring the input back: it has no source
+  form, or ran under a locale and zone a pin can't give, or came from the saved counterexample, the
+  corpus, a search or a replay token. `PROPTASTIC_TOKENS=on`<NewIn item="setting:PROPTASTIC_TOKENS" />
+  prints it on every failure.
+  [The replay line](/concepts/seeds-and-replay/#the-replay-line) says what it does.
 - **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly
   that one test.
 
@@ -225,7 +232,7 @@ Its namespace and module, outermost first, then `#` and the test's name, with `_
 
 When a value spans lines, or the counterexample or pin line would pass the width, every fact goes
 on a line of its own, its value four spaces in below it. The width is `COLUMNS`, else 100; the
-rerun line doesn't count, as it's for copying:
+rerun and replay lines don't count, as they're for copying:
 
 <EditionTabs>
 <div slot="java">
@@ -565,6 +572,7 @@ to be less than:
 aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
   shrunk counterexample: basket = Basket[500, 500]
                  pin it: .seed(0x5eed)  // no source form for this input
+                 replay: PROPTASTIC_REPLAY=pt1_7384e687_1_500_1_500_0 ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
 ```
 
@@ -737,7 +745,8 @@ theCacheAnswersTheListPrice failed on try 1, then passed when that input ran aga
 
 When the input was the saved counterexample, replayed first, the header names it:
 `theCacheAnswersTheListPrice failed on its saved counterexample, then passed when it ran again
-(seed 0x5eed)`.
+(seed 0x5eed)`. When it was a replay token's, the header is
+`<test> failed on the replayed input`, with no seed.
 
 ## Steps
 

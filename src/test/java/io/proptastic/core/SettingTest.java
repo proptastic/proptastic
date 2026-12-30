@@ -191,6 +191,15 @@ class SettingTest {
   }
 
   @Test
+  void tokens() {
+    for (var on : List.of("on", "ON", "true", "1")) {
+      assertThat(Settings.printsTokens(Map.of("PROPTASTIC_TOKENS", on))).as(on).isTrue();
+    }
+    assertThat(Settings.printsTokens(Map.of("PROPTASTIC_TOKENS", "off"))).isFalse();
+    assertThat(Settings.printsTokens(Map.of())).isFalse();
+  }
+
+  @Test
   void certainty() {
     assertThat(Settings.certainty(Map.of())).isEqualTo(1e-9);
     assertThat(Settings.certainty(Map.of("PROPTASTIC_CERTAINTY", "1e-6"))).isEqualTo(1e-6);

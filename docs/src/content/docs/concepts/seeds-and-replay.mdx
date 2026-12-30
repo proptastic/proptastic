@@ -1,6 +1,6 @@
 ---
 title: Seeds and replay
-description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun line in each form.
+description: How a seed decides every value a run draws, the order a run checks its inputs in, how a failure is kept and replayed, and the rerun and replay lines in each form.
 ---
 
 import EditionOnly from '../../../components/EditionOnly.astro';
@@ -8,6 +8,7 @@ import SwiftOutput from '../../../components/SwiftOutput.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
+import NewIn from '../../../components/NewIn.astro';
 import { Aside } from '@astrojs/starlight/components';
 import CliOutput from '../../../components/CliOutput.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -178,6 +179,7 @@ to be less than:
 aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
   shrunk counterexample: basket = Basket[500, 500]
                  pin it: .seed(0x5eed)  // no source form for this input
+                 replay: proptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --replay=pt1_7384e687_1_500_1_500_0
                   rerun: proptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --seed=0x5eed
 ```
 
@@ -219,3 +221,36 @@ seed, add `--rerun`: `./gradlew test --rerun --tests '…'`.
 </Aside>
 
 </EditionOnly>
+
+## The replay line
+
+<NewIn item="decision:226" />
+
+A pin holds an input that can be written as source, and a seed draws again what it drew. Some
+failures have neither: an input with no source form that came from the saved counterexample, the
+[corpus](/concepts/corpus/) or a [coverage-guided search](/concepts/fuzzing/) was only ever on one
+machine's disk. So where the pin or the seed can't bring the input back, a failure has a `replay:`
+line too, which holds the input itself as a **replay token**:
+
+```text
+PROPTASTIC_REPLAY=pt1_7384e687_1_500_1_500_0 <your build's command for that test>
+```
+
+Copy the line from a CI log or a colleague's message, and it runs that one input on your machine:
+no pinned examples, nothing saved, no random tries and no shrinking. The test fails as it did there,
+with `failed on the replayed input` in its header, or it prints `passed on the replayed input`.
+With the [proptastic command](/reference/run/), it's `proptastic run --only='…' --replay=pt1_…`.
+
+After `pt1_` come 8 digits that check the token, then the input's
+[choices](/concepts/domains-and-choices/), a run of zeros written once, as `z3`. A token only fits
+the test it came from, while its domains stay as they were. From another test, or once a domain has
+changed, it's refused rather than read as some other input:
+
+```text
+proptastic: the replay token pt1_7384e687_… doesn't fit aBasketCostsUnderAThousand: it's from another test, or this one's domains have changed since
+```
+
+For the line on every failure, set `PROPTASTIC_TOKENS=on`<NewIn item="setting:PROPTASTIC_TOKENS" />, or
+run `proptastic run --tokens`. Without it, a token of more than 1,000 characters isn't printed.
+Every failure's [event](/reference/files/#events) has its token either way, as `token`, but a pinned
+example's.

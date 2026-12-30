@@ -7,4 +7,5 @@ to be less than:
 [1maBasketCostsUnderAThousand[0m [1;31mfailed[0m after 1 try (seed [36m0x5eed[0m)
   [2mshrunk counterexample:[0m [1mbasket = Basket[500, 500][0m
                  [2mpin it:[0m [36m.seed(0x5eed)[0m[2m  // no source form for this input[0m
+                 [36mreplay: proptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --replay=pt1_7384e687_1_500_1_500_0[0m
                   [2mrerun:[0m [36mproptastic run --only='concepts.PinsTest#aBasketCostsUnderAThousand()' --seed=0x5eed[0m

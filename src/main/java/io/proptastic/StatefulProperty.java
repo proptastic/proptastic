@@ -153,6 +153,9 @@ public final class StatefulProperty<S> extends PropertyChain<StatefulProperty<S>
     var after = visiting(following, Integer.MAX_VALUE);
     var pass =
         passing(run, values -> script.play((Script.Run) values[0], after), following.later());
+    if (pass.replayed()) {
+      return;
+    }
     following.floor(pass);
     int passed =
         pass.counted(HowSure.Unit.RUNS)

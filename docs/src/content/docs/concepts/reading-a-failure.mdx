@@ -102,6 +102,9 @@ A check that returns a `bool` fails the try where it returns false, and the `↳
 - **`rerun`** runs this one test again with the same seed, so it draws the same inputs. It's
   written in your build's own command, or the [CLI's](/concepts/seeds-and-replay/#the-rerun-line).
 
+Where the pin or the seed can't bring the input back, a **`replay`** line before `rerun` holds the
+input itself: [The replay line](/concepts/seeds-and-replay/#the-replay-line).
+
 When a value spans lines, or a line would be wider than the terminal, every fact goes on a line of
 its own with its value indented below it. The words are the same.
 
@@ -218,11 +221,12 @@ to be less than:
 aBasketCostsUnderAThousand failed after 1 try (seed 0x5eed)
   shrunk counterexample: basket = Basket[500, 500]
                  pin it: .seed(0x5eed)  // no source form for this input
+                 replay: PROPTASTIC_REPLAY=pt1_7384e687_1_500_1_500_0 ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
                   rerun: PROPTASTIC_SEED=0x5eed ./gradlew test --tests 'PinsTest.aBasketCostsUnderAThousand'
 ```
 
 The counterexample is the value's `toString`. The pin is the seed, which draws the same input
-again, with a comment saying why. To pin the input itself, say how to write it as source on its
+again, with a comment saying why, and the `replay` line runs this input alone. To pin the input itself, say how to write it as source on its
 domain, `.map(Basket::new).writtenAs(basket -> "new Basket(" + … + ")")`, as
 [a type from another library](/guides/domains/#a-type-from-another-library) does; or draw a record,
 or draw the record's parts and build the class in `check`.

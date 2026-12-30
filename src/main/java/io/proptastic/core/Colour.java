@@ -138,7 +138,7 @@ public final class Colour {
       return value;
     }
     return switch (key) {
-      case "pin it", "rerun", "saved" -> cyanOutsideComment(value);
+      case "pin it", "replay", "rerun", "saved" -> cyanOutsideComment(value);
       case "shrunk steps" -> Shapes.step(value);
       default -> boldOutsideComment(value);
     };

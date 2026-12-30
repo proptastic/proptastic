@@ -225,6 +225,9 @@ public abstract sealed class PropertyChain<S extends PropertyChain<S>>
     var reached = new Following.Reached();
     var counts = reached.counts();
     var pass = passing(check, values -> Following.oneTry(running, answer, values, reached));
+    if (pass.replayed()) {
+      return;
+    }
     Following.floor(running, counts, unreachable, pass);
     int passed =
         pass.counted(HowSure.Unit.TRIES)

@@ -109,6 +109,22 @@ public final class Host {
   }
 
   /**
+   * The replay line: {@code command} with {@code token}, as an option of the CLI's or a plugin's,
+   * else before the host's command in {@code PROPTASTIC_REPLAY}. No other setting is kept, as the
+   * input is whole in the token. Where no command is known, the variable alone.
+   */
+  public static String replay(Optional<String> command, String token) {
+    var variable = Setting.REPLAY.env() + "=" + token;
+    if (command.isEmpty()) {
+      return variable;
+    }
+    var known = command.get();
+    return optionPrefix(known)
+        .map(prefix -> known + " " + prefix + "replay=" + token)
+        .orElse(variable + " " + known);
+  }
+
+  /**
    * How {@code command} takes an option: {@code --} for the CLI's, {@code -Pproptastic.} or {@code
    * -Dproptastic.} for a plugin's; none for a host's own, which takes settings as variables.
    */
