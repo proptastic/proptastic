@@ -125,6 +125,7 @@ class TokenTest {
     assertFalse(token.fits(PROPERTY, TypedChoices.parse("1/1 124/254")));
     assertFalse(token.fits(PROPERTY, TypedChoices.parse("1/1 123/255")));
     assertFalse(token.fits(PROPERTY, TypedChoices.parse("1/1")));
+    assertFalse(token("1/1 0/0").fits(PROPERTY, TypedChoices.parse("1/1")));
     assertTrue(token.startsAs(TypedChoices.parse("1/1")));
     assertTrue(token.startsAs(TypedChoices.parse("1/1 124/255 3/3")));
     assertFalse(token.startsAs(TypedChoices.parse("0/1")));
@@ -153,6 +154,17 @@ class TokenTest {
 
   private static Settings settings(Map<String, String> environment) {
     return Settings.from(100, OptionalLong.empty(), Optional.empty(), environment);
+  }
+
+  @Test
+  void aFactStacksThemAllOnceItsLinePassesTheWidth() {
+    // two spaces, the key, a colon and a space, then the value: 100 in all
+    var fits = List.of(new Report.Fact("pin it", "x".repeat(90)));
+    assertFalse(Report.stacks(fits, 100));
+    assertEquals("a\n  pin it: " + "x".repeat(90), Report.block("a", fits, List.of(), 100));
+    var past = List.of(new Report.Fact("pin it", "x".repeat(91)));
+    assertTrue(Report.stacks(past, 100));
+    assertFalse(Report.stacks(List.of(new Report.Fact("replay", "x".repeat(91))), 100));
   }
 
   @Test

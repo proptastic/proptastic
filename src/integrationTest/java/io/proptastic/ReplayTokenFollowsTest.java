@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,12 @@ class ReplayTokenFollowsTest {
 
   /** A count the steps raise. */
   static final class Counter {
+    static final AtomicInteger made = new AtomicInteger();
     long value;
+
+    Counter() {
+      made.incrementAndGet();
+    }
   }
 
   /** TLC judges the steps once they ran, so the replay runs again to fail where it says. */
@@ -104,9 +110,11 @@ class ReplayTokenFollowsTest {
         """);
     Files.writeString(tla.resolve("Count.cfg"), "INIT Init\nNEXT Next\n");
     failThenReplay(() -> counted(tla, 2));
+    Counter.made.set(0);
     assertEquals(
         "aSpecTlcChecksJudgesTheReplay passed on the replayed input\n",
         printed(() -> counted(tla, 1)));
+    assertEquals(1, Counter.made.get(), "judged as followed, so run once");
   }
 
   private static void counted(Path tla, long by) {

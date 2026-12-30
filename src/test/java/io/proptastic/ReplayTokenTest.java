@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.proptastic.core.Agent;
 import io.proptastic.core.Json;
 import io.proptastic.core.PropertyFailure;
 import io.proptastic.core.Setting;
@@ -20,6 +21,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -284,6 +286,69 @@ class ReplayTokenTest {
   }
 
   @Test
+  void aPassesEventSaysItsRunAsAnyPassDoes() throws IOException {
+    failure(() -> forAll(ORDERS).check(this::small));
+    replay(token());
+    System.setProperty(Settings.SEED, "0x5eed");
+    printed(() -> forAll(ORDERS).check(order -> {}));
+    var event = event();
+    assertEquals("0x5eed", event.get("seed"));
+    assertEquals("0", String.valueOf(event.get("corpus")));
+    assertEquals("local", event.get("profile"));
+    assertEquals(Map.of(), event.get("statistics"));
+    var took = Long.parseLong(String.valueOf(event.get("durationMs")));
+    assertTrue(took >= 0 && took < 60_000, "durationMs " + took);
+  }
+
+  @Test
+  void whatAnAgentReadsFirstSaysItWasReplayed() throws IOException {
+    Executable property = () -> forAll(integers()).seed(0x5eed).check(number -> assertTrue(false));
+    System.setProperty(Agent.SETTING, "on");
+    try {
+      assertEquals(
+          "proptastic: FAIL · a property failed after 1 try · seed 0x5eed", first(property));
+      replay(token());
+      assertEquals("proptastic: FAIL · a property failed on the replayed input", first(property));
+    } finally {
+      System.clearProperty(Agent.SETTING);
+    }
+  }
+
+  private static String first(Executable property) {
+    return failure(property).getMessage().lines().findFirst().orElseThrow();
+  }
+
+  @Test
+  void aSearchArmedForThePropertyWinsOverAToken() throws IOException {
+    failure(() -> forAll(ORDERS).check(this::small));
+    replay(token());
+    var ran = new AtomicInteger();
+    Fuzzing.arm(new Fuzzing.Plan(null, 5, Duration.ZERO, 20, progress -> {}, List.of()));
+    forAll(ORDERS).check(order -> ran.incrementAndGet());
+    assertTrue(ran.get() > 1, ran + " runs");
+  }
+
+  /** Saved choices give a token its length: 12 characters, then 2 for each digit, 3 for a ten. */
+  @Test
+  void aTokenOfAThousandCharactersIsTheLongestShown() throws IOException {
+    System.setProperty(Settings.SHRINK, "false");
+    var digits = lists(integers().atLeast(0).atMost(99)).ofSize(494);
+    Executable property = () -> forAll(digits).check(numbers -> assertTrue(numbers.isEmpty()));
+    failure(property);
+    var store = new Store(dir);
+    var id = "io.proptastic.ReplayTokenTest#aTokenOfAThousandCharactersIsTheLongestShown()";
+    var ones = "1/99" + " 1/99".repeat(493);
+    store.save(id, 1, TypedChoices.parse(ones));
+    var report = failure(property).report();
+    assertEquals(1000, token().length());
+    assertTrue(report.contains(" --replay=" + token() + "\n"), report);
+    store.save(id, 1, TypedChoices.parse("10/99" + ones.substring(4)));
+    report = failure(property).report();
+    assertEquals(1001, token().length());
+    assertFalse(report.contains("replay:"), report);
+  }
+
+  @Test
   void anInputTheCheckNowAssumesAwayIsDiscardedNotPassed() throws IOException {
     var most = new AtomicInteger(Integer.MAX_VALUE);
     Executable property =
@@ -379,6 +444,45 @@ class ReplayTokenTest {
     assertEquals(List.of(1000), seen);
   }
 
+  /** Steps drawn before they run, each amount up to `most`. */
+  private static void depositing(AtomicInteger ran, int most) {
+    forAll(
+            steps(AtomicInteger::new)
+                .step(
+                    "deposit",
+                    integers().atLeast(1).atMost(most),
+                    (account, amount) -> {
+                      ran.incrementAndGet();
+                      account.addAndGet(amount);
+                    })
+                .invariant("under ten", account -> account.get() < 10))
+        .check();
+  }
+
+  @Test
+  void stepsDrawnUnderOtherBoundsAreRefusedBeforeTheyRun() throws IOException {
+    var ran = new AtomicInteger();
+    failure(() -> depositing(ran, 20));
+    var token = token();
+    replay(token);
+    ran.set(0);
+    assertEquals(
+        misfit(token, "stepsDrawnUnderOtherBoundsAreRefusedBeforeTheyRun"),
+        refusal(() -> depositing(ran, 21)));
+    assertEquals(0, ran.get());
+  }
+
+  @Test
+  void anotherTestsStepsAreRefusedOnceTheyRan() throws IOException {
+    failure(() -> withdrawing(1, false));
+    var token = token();
+    var other = token.substring(0, 4) + "00000000" + token.substring(12);
+    replay(other);
+    assertEquals(
+        misfit(other, "anotherTestsStepsAreRefusedOnceTheyRan"),
+        refusal(() -> withdrawing(1, true)));
+  }
+
   /** A step that takes what the state gives, drawn as the run goes. */
   private static void withdrawing(int fee, boolean fixed) {
     forAll(
@@ -431,6 +535,9 @@ class ReplayTokenTest {
     assertTrue(token.endsWith("_tz" + ZoneDomain.tzdb()), token);
     replay(token);
     assertFalse(failure(property).report().contains(" ! "));
+    assertEquals(
+        "aRegionZonesTokenNamesItsTzdbAndSaysWhenItDiffers passed on the replayed input\n",
+        printed(() -> forAll(elements(1, 2), Proptastic.zones()).check((number, zone) -> {})));
     var older = token.replace("_tz" + ZoneDomain.tzdb(), "_tz1999z");
     replay(older);
     var warned =

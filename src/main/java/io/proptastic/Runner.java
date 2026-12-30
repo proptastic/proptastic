@@ -1547,9 +1547,7 @@ final class Runner {
     /// A try, not run when its drawn choices are one of `skip`'s.
     private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
       return attemptUnless(
-          drawn ->
-              skip != null && !skip.isEmpty() && skip.contains(drawn.drawn()) ? DUPLICATE : null,
-          choices);
+          drawn -> skip != null && skip.contains(drawn.drawn()) ? DUPLICATE : null, choices);
     }
 
     /// A try, not run when `unready` says what discards its drawn choices.

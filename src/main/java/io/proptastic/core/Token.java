@@ -4,6 +4,7 @@ import io.proptastic.Internal;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.LongStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -87,22 +88,19 @@ public final class Token {
   /** The values {@code said} holds, {@code _1_z3_7}; an unfit number or too many is refused. */
   private static long[] values(String said) {
     var parts = said.isEmpty() ? new String[0] : said.substring(1).split("_");
-    var values = new long[Math.min(parts.length, CHOICES_AT_MOST)];
+    var values = LongStream.builder();
     int size = 0;
     for (var part : parts) {
-      int zeros = part.startsWith("z") ? Integer.parseInt(part.substring(1)) : 1;
-      if (zeros > CHOICES_AT_MOST - size) {
+      boolean zeros = part.startsWith("z");
+      int more = zeros ? Integer.parseInt(part.substring(1)) : 1;
+      if (more > CHOICES_AT_MOST - size) {
         throw new NumberFormatException("more choices than a token holds");
       }
-      if (size + zeros > values.length) {
-        values = Arrays.copyOf(values, Math.min(CHOICES_AT_MOST, 2 * (size + zeros)));
-      }
-      if (!part.startsWith("z")) {
-        values[size] = Long.parseUnsignedLong(part);
-      }
-      size += zeros;
+      long value = zeros ? 0 : Long.parseUnsignedLong(part);
+      LongStream.generate(() -> value).limit(more).forEach(values::add);
+      size += more;
     }
-    return Arrays.copyOf(values, size);
+    return values.build().toArray();
   }
 
   /** The choices to replay, each with no bound: the domains that draw them give it. */
@@ -121,8 +119,7 @@ public final class Token {
    * the run that failed stopped.
    */
   public boolean fits(String property, TypedChoices drawn) {
-    return startsAs(drawn)
-        && drawn.size() >= values.length
+    return drawn.size() >= values.length
         && check(property, drawn.slice(0, values.length)).equals(check);
   }
 
