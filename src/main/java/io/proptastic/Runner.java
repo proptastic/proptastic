@@ -1258,13 +1258,13 @@ final class Runner {
       boolean pins =
           shown.pin().isPresent() && facts.stream().anyMatch(fact -> fact.key().equals("pin it"));
       boolean always = Settings.printsTokens();
-      var token = shown.token().filter(text -> always || text.length() <= Token.SHOWN_AT_MOST);
-      if (token.isEmpty() || (pins && found.by() == By.SEED && !always)) {
-        return facts;
-      }
       var with = new ArrayList<>(facts);
       if (!pins && found.by() == By.TOKEN) {
         with.removeIf(fact -> fact.key().equals("pin it"));
+      }
+      var token = shown.token().filter(text -> always || text.length() <= Token.SHOWN_AT_MOST);
+      if (token.isEmpty() || (pins && found.by() == By.SEED && !always)) {
+        return with;
       }
       int at = with.size() - (shown.rerun().isPresent() ? 1 : 0);
       with.add(at, new Fact(Report.REPLAY, Host.replay(command, token.get())));

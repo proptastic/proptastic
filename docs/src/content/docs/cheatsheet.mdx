@@ -815,6 +815,8 @@ proptastic run --only=SortTest#sortKeepsSize
 proptastic run --only='*Sort*'          # * is any run of characters
 proptastic run --seed=0x5eed            # the same tries again
 proptastic run --replay                 # no new tries
+proptastic run --only=… --replay=pt1_…  # that one input
+proptastic run --tokens                 # a token on every failure
 proptastic run --profile=nightly        # search harder
 proptastic explain sortKeepsSize        # all that's known
 proptastic example                      # what's waiting

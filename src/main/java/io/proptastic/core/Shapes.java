@@ -23,17 +23,20 @@ final class Shapes {
   /** A fact under the header: {@code shrunk counterexample: xs = [0, 0]}, keys right-aligned. */
   static final Pattern FACT =
       Pattern.compile(
-          "^(?<indent> {2,})(?<key>shrunk counterexample|counterexample|pin it|rerun|shrunk steps"
+          "^(?<indent> {2,})(?<key>shrunk counterexample|counterexample|pin it|replay|rerun|shrunk steps"
               + "|saved|failed at):(?<value>.*)$");
 
   /** A value and the comment after it: {@code order = new Order(0, 1, 1) // Order(…)}. */
   static final Pattern COMMENT = Pattern.compile("^(?<value>.*?)(?<comment>  // .*)$");
 
-  /** {@code sortKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)}. */
+  /**
+   * {@code sortKeepsSize failed after 2 tries (seed 0x1ba2e4772f7cf8cc)}, or on a replay token's
+   * input, which no seed drew.
+   */
   private static final Pattern HEADER =
       Pattern.compile(
-          "^(?<test>\\S.*?) (?<failed>failed) (?:after [\\d,]+ tr(?:y|ies)|on example .+?)"
-              + " \\(seed (?<seed>0x[0-9a-f]+)\\)$");
+          "^(?<test>\\S.*?) (?<failed>failed) (?:on the replayed input|(?:after [\\d,]+"
+              + " tr(?:y|ies)|on example .+?) \\(seed (?<seed>0x[0-9a-f]+)\\))$");
 
   /** {@code does not follow model Trading.reserve 0.1.0 (Lean)}. */
   private static final Pattern VERDICT =
