@@ -179,6 +179,10 @@ class ReplayTokenTest {
         failure(() -> forAll(wide).check(one -> assertTrue(one.numbers.isEmpty()))).report();
     assertFalse(report.contains("replay:"), report);
     assertTrue(token().length() > 1000, token());
+    replay(token());
+    report = failure(() -> forAll(wide).check(one -> assertTrue(one.numbers.isEmpty()))).report();
+    assertFalse(report.contains("replay:"), report);
+    assertFalse(report.contains("pin it:"), "no seed drew it: " + report);
   }
 
   @Test

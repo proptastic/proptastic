@@ -114,6 +114,22 @@ class ColourTest {
   }
 
   @Test
+  void aReplayTokensFailureHasItsHeaderAndItsLinePainted() {
+    var painted =
+        Colour.paint(
+            """
+            sorts failed on the replayed input
+                      replay: PROPTASTIC_REPLAY=pt1_50f2b393_1
+            """);
+    assertTrue(
+        painted.startsWith("\u001b[1msorts\u001b[0m \u001b[1;31mfailed\u001b[0m on the"), painted);
+    assertTrue(
+        painted.contains(
+            "\u001b[2mreplay:\u001b[0m \u001b[36mPROPTASTIC_REPLAY=pt1_50f2b393_1\u001b[0m\n"),
+        painted);
+  }
+
+  @Test
   void theRolesAreMutastics() {
     var failure = Colour.paint(FAILURE);
     assertTrue(failure.contains("\u001b[1;31mfailed\u001b[0m"), "red only on the word: " + failure);
