@@ -98,14 +98,18 @@ public enum Setting {
       "What a property does with a `require` share still unsure at 64 times its tries: `report`"
           + " passes it and prints which labels are incomplete and how sure it got; `fail` fails"
           + " it, for CI."),
-  /** {@code PROPTASTIC_REPLAY}: whether the last run's counterexample is tried first. */
+  /**
+   * {@code PROPTASTIC_REPLAY}: whether the last run's counterexample is tried first, or the one
+   * input to run.
+   */
   REPLAY(
       "PROPTASTIC_REPLAY",
       Group.FILES,
-      "`false` turns it off",
+      "`false` turns it off, or a failure's replay token, `pt1_…`",
       "on",
       "Whether the counterexample a property's last run saved is tried first. Off, counterexamples"
-          + " are neither replayed nor saved."),
+          + " are neither replayed nor saved. A replay token, from a failure's `replay:` line, runs"
+          + " that one input and nothing else."),
   /** {@code PROPTASTIC_DIR}: where counterexamples, events and {@code properties.json} go. */
   DIR(
       "PROPTASTIC_DIR",
@@ -195,6 +199,17 @@ public enum Setting {
       "`on`, `true` or `1`",
       "off",
       "Whether a passing property prints what `classify` counted. A failure always prints it."),
+  /**
+   * {@code PROPTASTIC_TOKENS}: whether every failure on an input prints its replay token, not only
+   * one no pin or seed can bring back.
+   */
+  TOKENS(
+      "PROPTASTIC_TOKENS",
+      Group.OUTPUT,
+      "`on`, `true` or `1`",
+      "off",
+      "Whether every failure prints its `replay:` line, however long its replay token. Otherwise"
+          + " one does only where its pin line or its seed can't bring its input back."),
   /** {@code PROPTASTIC_COLOR}: whether what proptastic prints is in colour. */
   COLOR(
       "PROPTASTIC_COLOR",
@@ -360,6 +375,13 @@ public enum Setting {
       said = environment.get(env);
     }
     return said == null || said.isBlank() ? null : said.strip();
+  }
+
+  /** Whether it's turned on, by {@code on}, {@code true} or {@code 1} in any case. */
+  boolean on(Map<String, String> environment) {
+    var said = value(environment);
+    return said != null
+        && (said.equalsIgnoreCase("on") || said.equals("1") || said.equalsIgnoreCase("true"));
   }
 
   /** What an error calls it: {@code PROPTASTIC_SEED}, or the system property {@code …}. */

@@ -36,9 +36,7 @@ public final class Statistics {
 
   /** {@link #onRequest()}, with {@code environment} in place of the process's. */
   static boolean onRequest(Map<String, String> environment) {
-    var said = Setting.STATISTICS.value(environment);
-    return said != null
-        && (said.equalsIgnoreCase("on") || said.equals("1") || said.equalsIgnoreCase("true"));
+    return Setting.STATISTICS.on(environment);
   }
 
   /** The table, each line indented two spaces; {@code tries} is what the shares are of. */

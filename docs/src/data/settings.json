@@ -60,9 +60,9 @@
     "env" : "PROPTASTIC_REPLAY",
     "property" : "proptastic.replay",
     "group" : "FILES",
-    "takes" : "`false` turns it off",
+    "takes" : "`false` turns it off, or a failure's replay token, `pt1_…`",
     "default" : "on",
-    "meaning" : "Whether the counterexample a property's last run saved is tried first. Off, counterexamples are neither replayed nor saved."
+    "meaning" : "Whether the counterexample a property's last run saved is tried first. Off, counterexamples are neither replayed nor saved. A replay token, from a failure's `replay:` line, runs that one input and nothing else."
   }, {
     "env" : "PROPTASTIC_DIR",
     "property" : "proptastic.dir",
@@ -126,6 +126,13 @@
     "takes" : "`on`, `true` or `1`",
     "default" : "off",
     "meaning" : "Whether a passing property prints what `classify` counted. A failure always prints it."
+  }, {
+    "env" : "PROPTASTIC_TOKENS",
+    "property" : "proptastic.tokens",
+    "group" : "OUTPUT",
+    "takes" : "`on`, `true` or `1`",
+    "default" : "off",
+    "meaning" : "Whether every failure prints its `replay:` line, however long its replay token. Otherwise one does only where its pin line or its seed can't bring its input back."
   }, {
     "env" : "PROPTASTIC_COLOR",
     "property" : "proptastic.color",

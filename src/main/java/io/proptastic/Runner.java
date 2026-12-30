@@ -21,6 +21,7 @@ import io.proptastic.core.Shrinker;
 import io.proptastic.core.Spans;
 import io.proptastic.core.Statistics;
 import io.proptastic.core.Store;
+import io.proptastic.core.Token;
 import io.proptastic.core.Traced;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
@@ -195,10 +196,21 @@ final class Runner {
         .go();
   }
 
+  /// What draws a failing input again.
+  private enum By {
+    /// The run's seed: a run from it finds the input again.
+    SEED,
+    /// What this machine kept, or a search: no seed draws the input again.
+    KEPT,
+    /// The replay token the run was given.
+    TOKEN
+  }
+
   /// What a failing try left, for its report: how it was found, and the labels counted so far.
   private record Found(
       Attempt attempt,
       long seed,
+      By by,
       String how,
       int tried,
       int discarded,
@@ -209,12 +221,13 @@ final class Runner {
     Found(
         Attempt attempt,
         long seed,
+        By by,
         String how,
         int tried,
         int discarded,
         Map<String, Integer> counts,
         boolean fromCorpus) {
-      this(attempt, seed, how, tried, discarded, counts, Map.of(), fromCorpus, null);
+      this(attempt, seed, by, how, tried, discarded, counts, Map.of(), fromCorpus, null);
     }
   }
 
@@ -222,7 +235,8 @@ final class Runner {
   /// whether the input passed when run again (flaky), and the steps shrinking took.
   private record Shrunk(Attempt last, boolean shrunk, boolean flaky, int steps) {}
 
-  /// The smallest input as a failure shows it, its values, the pin line and the rerun line.
+  /// The smallest input as a failure shows it, its values, the pin line, the rerun line and its
+  /// replay token.
   // Never compared or hashed, as Attempt isn't.
   @SuppressWarnings("ArrayRecordComponent")
   private record Shown(
@@ -231,17 +245,30 @@ final class Runner {
       String input,
       Optional<String> pin,
       Optional<String> rerun,
+      Optional<String> token,
       List<String> anyOf,
       List<Explain.Said> said) {
-    Shown(Object[] values, Show show, String input, Optional<String> pin, Optional<String> rerun) {
-      this(values, show, input, pin, rerun, List.of(), List.of());
+    Shown(Object[] values, Show show, String input, Optional<String> pin) {
+      this(values, show, input, pin, Optional.empty(), Optional.empty(), List.of(), List.of());
+    }
+
+    /// This, with how to run it again.
+    Shown again(Optional<String> rerun, Optional<String> token) {
+      return new Shown(values, show, input, pin, rerun, token, anyOf, said);
     }
 
     /// This, saying which draws fail whatever their value (decision 60), and each draw as `said`
     /// says it, its input written `input` (decisions 192 and 193).
     Shown explained(List<String> drawsThatDidntMatter, List<Explain.Said> said, String input) {
       return new Shown(
-          values, show, input, pin, rerun, List.copyOf(drawsThatDidntMatter), List.copyOf(said));
+          values,
+          show,
+          input,
+          pin,
+          rerun,
+          token,
+          List.copyOf(drawsThatDidntMatter),
+          List.copyOf(said));
     }
   }
 
@@ -258,6 +285,15 @@ final class Runner {
         ZoneDomain.tzdb());
   }
 
+  /// [#otherTzdb], for an input a replay token gave.
+  static String otherTzdbOfToken(String made) {
+    return Plain.format(
+        ("the token was made under tzdb %s and replayed under %s: a zone's rules may have changed,"
+            + " and with them the value its choices draw"),
+        made,
+        ZoneDomain.tzdb());
+  }
+
   /// The fact naming the draws that fail whatever their value (decision 60).
   static final String FAILS_FOR_ANY = "fails for any";
 
@@ -266,6 +302,24 @@ final class Runner {
 
   /// How a saved counterexample's failure is said, in the header.
   private static final String SAVED = "failed on its saved counterexample";
+
+  /// How a replay token's failure is said, in the header.
+  private static final String REPLAYED = "failed on the replayed input";
+
+  /// What discards a try once its values are drawn, before its check runs; null for nothing.
+  @FunctionalInterface
+  private interface Unready {
+    @Nullable String by(Choices drawn);
+  }
+
+  /// A replay token's choices aren't what the property draws, told before its check runs.
+  private static final class Misfit extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    Misfit() {
+      super("the token doesn't fit", null, false, false);
+    }
+  }
 
   private static final String FLAKY =
       "flaky: the same input passed and failed, so the result depends on more than the input:\n"
@@ -369,18 +423,19 @@ final class Runner {
     Passed go() {
       // taken first: a plan armed for this property ends with it, whatever ends it
       var plan = Fuzzing.take(caller.id());
+      if (plan.isEmpty() && settings.token().isPresent()) {
+        return replayed(settings.token().get());
+      }
       // first, so a property that fails on an example or a saved counterexample is re-keyed too
       rekey(settings.corpus().map(root -> Corpus.of(root, key)));
       examples();
       // the manifest line once the examples pass, before any replay or try, so a property whose
       // saved counterexample fails again has its line too (decision 29)
-      long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
-      Manifest.record(settings.dir(), manifested(seed));
+      long seed = seeded();
       var store = new Store(settings.dir());
       if (settings.replay()) {
         replayCounterexample(store);
       }
-      var random = stream(seed);
       var corpus = settings.corpus().map(root -> Corpus.of(root, key));
       corpus.ifPresent(found -> found.describe(key, fingerprint, shape));
       var entries = corpus.map(Corpus::entries).orElse(List.of());
@@ -388,11 +443,106 @@ final class Runner {
       if (plan.isPresent()) {
         return searched(plan.get(), store, corpus, entries);
       }
-      var tries = tries(entries, random, seed);
+      var tries = tries(entries, stream(seed), seed);
       tries.start(store, corpus, seed);
       var incomplete = covered(tries, store, corpus, seed);
       after(tries, store, corpus, seed);
       return passed(tries, seed, incomplete);
+    }
+
+    /// The run's seed, the one set or a new one, and its line in the manifest.
+    private long seeded() {
+      long seed = settings.seed().orElseGet(() -> new SecureRandom().nextLong() & Long.MAX_VALUE);
+      Manifest.record(settings.dir(), manifested(seed));
+      return seed;
+    }
+
+    /// The one input `token` holds, and nothing else (decision 226): it fails the property as any
+    /// counterexample does, but isn't shrunk, or the property passes on it. A token this property
+    /// didn't draw is refused, whatever the check made of it.
+    private Passed replayed(Token token) {
+      long seed = seeded();
+      var attempt = replay(token);
+      var later = spec.later();
+      if (later != null && later.failed()) {
+        attempt = replay(token); // judged as it runs, this time
+      }
+      if (attempt.failed()) {
+        var found =
+            new Found(
+                attempt, seed, By.TOKEN, REPLAYED, 0, 0, Map.of(), Map.of(), false, token.tzdb());
+        fail(
+            new Store(settings.dir()),
+            Optional.empty(),
+            found,
+            new Shrunk(attempt, false, false, 0));
+      }
+      System.out.println(Colour.painted(replayedPass(token, attempt)));
+      Events.write(settings.dir(), caller.id(), replayedEvent(token, attempt, seed));
+      return Passed.replayed(this);
+    }
+
+    /// The try `token` replays; refused if its choices aren't what this property draws.
+    private Attempt replay(Token token) {
+      Attempt attempt;
+      try {
+        attempt =
+            attemptUnless(drawn -> fitting(token, drawn.drawn()), Choices.replay(token.choices()));
+      } catch (Misfit misfit) {
+        throw refused(token);
+      }
+      if (!token.fits(caller.id(), attempt.drawn())) {
+        throw refused(token);
+      }
+      return attempt;
+    }
+
+    /// Refuses `drawn`, what the draws made before the check runs, unless it can be `token`'s: all
+    /// of it, or, of steps, which may draw as they're taken, its start. It discards none.
+    private @Nullable String fitting(Token token, TypedChoices drawn) {
+      boolean fits =
+          (!spec.hintsExhaustively() && drawn.size() < token.size())
+              ? token.startsAs(drawn)
+              : drawn.size() == token.size() && token.fits(caller.id(), drawn);
+      if (!fits) {
+        throw new Misfit();
+      }
+      return null;
+    }
+
+    private IllegalArgumentException refused(Token token) {
+      return new IllegalArgumentException(
+          Plain.format(
+              "proptastic: the replay token %s doesn't fit %s: it's from another test, or this"
+                  + " one's domains have changed since",
+              token.shown(), caller.shown()));
+    }
+
+    /// What a replay that didn't fail says: that it passed, or what discarded the input; and that
+    /// another tz database may have drawn another.
+    private String replayedPass(Token token, Attempt attempt) {
+      var said =
+          attempt.discarded()
+              ? Plain.format("%s discarded the replayed input: %s", caller.shown(), attempt.by())
+              : Plain.format("%s passed on the replayed input", caller.shown());
+      var made = token.tzdb();
+      return made == null || made.equals(ZoneDomain.tzdb())
+          ? said
+          : Report.block(said, List.of(), List.of(otherTzdbOfToken(made)), Report.width());
+    }
+
+    /// The event of a replay that didn't fail: a pass of one try, none drawn from its seed.
+    private Map<String, Object> replayedEvent(Token token, Attempt attempt, long seed) {
+      var event = event("property-passed");
+      event.put("tries", attempt.discarded() ? 0 : 1);
+      event.put("discarded", attempt.discarded() ? 1 : 0);
+      event.put("seed", Settings.hex(seed));
+      event.put("corpus", 0);
+      event.put("profile", settings.profile().name().toLowerCase(Locale.ROOT));
+      event.put("statistics", Map.of());
+      event.put("token", token.text());
+      event.put("durationMs", (System.nanoTime() - started) / 1_000_000);
+      return event;
     }
 
     /// The tries to make: the corpus's entries, then every state, every value or random draws.
@@ -457,11 +607,9 @@ final class Runner {
         long tried = outcome.progress().tries();
         var how = Plain.format("failed after %,d tries of a search", tried);
         boolean known = plan.known(entries, tried, failed.drawn());
+        var found = new Found(failed, plan.seed(), By.KEPT, how, (int) tried, 0, Map.of(), known);
         try {
-          fail(
-              store,
-              corpus,
-              new Found(failed, plan.seed(), how, (int) tried, 0, new LinkedHashMap<>(), known));
+          fail(store, corpus, found);
         } finally {
           // the id the store made, read back from it: the worker names the counterexample by it
           var saved = store.load(caller.id()).map(Store.Saved::id).orElse(null);
@@ -527,6 +675,7 @@ final class Runner {
             new Found(
                 attempt,
                 saved.seed(),
+                By.KEPT,
                 how,
                 0,
                 0,
@@ -876,25 +1025,38 @@ final class Runner {
     private void fail(Store store, Optional<Corpus> corpus, Found found) {
       // shrinking keeps to its own budget of runs, not the run's time: a try that failed ran in
       // time
-      var outcome = shrink(found.attempt(), again(found.seed(), false));
+      fail(store, corpus, found, shrink(found.attempt(), again(found.seed(), false)));
+    }
+
+    /// Fails the property on `outcome`, what shrinking left of `found`.
+    private void fail(Store store, Optional<Corpus> corpus, Found found, Shrunk outcome) {
       var last = outcome.last();
       var tzdb = drewRegionZones(last.drawn()) ? ZoneDomain.tzdb() : null;
       if (settings.replay()) {
         store.save(caller.id(), found.seed(), last.drawn(), tzdb);
       }
-      var shown = explained(shown(corpus, found.seed(), last), outcome, found.seed());
-      var hex = Settings.hex(found.seed());
+      var again =
+          shown(corpus, last)
+              .again(
+                  found.by() == By.TOKEN ? Optional.empty() : rerun(found.seed()),
+                  Token.of(caller.id(), last.drawn(), tzdb).map(Token::text));
+      var shown = explained(again, outcome, found.seed());
       var report = report(found, outcome, shown, tzdb);
       Events.write(settings.dir(), caller.id(), failedEvent(found, outcome, shown, report));
-      var verdict =
-          Plain.format(
-              "a property failed after %,d %s · seed %s",
-              found.tried(), found.tried() == 1 ? "try" : "tries", hex);
       throw PropertyFailure.of(
           Objects.requireNonNull(last.failure()),
           report,
-          verdict,
+          verdict(found),
           new PropertyFailure.Counterexample(shown.input(), shown.pin().orElse(null)));
+    }
+
+    /// The failure in a line, as it heads what an agent reads.
+    private static String verdict(Found found) {
+      return found.by() == By.TOKEN
+          ? "a property failed on the replayed input"
+          : Plain.format(
+              "a property failed after %,d %s · seed %s",
+              found.tried(), found.tried() == 1 ? "try" : "tries", Settings.hex(found.seed()));
     }
 
     /// `shown`, with the draws that fail whatever their value, once shrinking has left the input as
@@ -949,7 +1111,7 @@ final class Runner {
 
     /// The smallest input as the report shows it, added to the corpus if counterexamples are
     /// recorded.
-    private Shown shown(Optional<Corpus> corpus, long seed, Attempt last) {
+    private Shown shown(Optional<Corpus> corpus, Attempt last) {
       // drawn again, as the check may have changed the values it was given
       var source = new Source(Choices.replay(last.drawn()));
       var values = draw(source);
@@ -960,20 +1122,14 @@ final class Runner {
         // as found: unshrunk on a mutant's run, where shrinking is off
         corpus.get().add(last.drawn(), input, fingerprint);
       }
-      var rerun = rerun(seed);
       if (last.failure() instanceof Traced traced) {
         // the steps as the failing try took them, not as drawn again here
         var steps = traced.trace();
         var stepsShow = show().writing(last.written());
         return new Shown(
-            values,
-            stepsShow,
-            steps.steps(stepsShow),
-            steps.pin(stepsShow, Integer.MAX_VALUE),
-            rerun);
+            values, stepsShow, steps.steps(stepsShow), steps.pin(stepsShow, Integer.MAX_VALUE));
       }
-      return new Shown(
-          values, show, input, show.example(values, drawNames(), Integer.MAX_VALUE), rerun);
+      return new Shown(values, show, input, show.example(values, drawNames(), Integer.MAX_VALUE));
     }
 
     /// The smallest failing try shrinking finds from `found`, unless it's flaky or off.
@@ -1057,6 +1213,10 @@ final class Runner {
 
     /// The failure's first line: what failed, after how many tries, and the seed.
     private String header(Found found, Shrunk outcome) {
+      if (found.by() == By.TOKEN) {
+        // its seed drew nothing
+        return caller.shown() + " " + found.how();
+      }
       var hex = Settings.hex(found.seed());
       if (outcome.flaky() && found.how().equals(SAVED)) {
         return Plain.format(
@@ -1085,9 +1245,30 @@ final class Runner {
         facts = withTzdb(facts, tzdb);
       }
       var warnings = warnings(found, outcome);
-      facts = withAmbient(facts, warnings, outcome);
+      facts = withReplay(withAmbient(facts, warnings, outcome), found, shown);
       unnamed(shown.anyOf()).ifPresent(warnings::add);
       return Report.block(header, facts, warnings, width) + statistics(found);
+    }
+
+    /// `facts` with the replay line before the rerun line, where the pin or the seed can't bring
+    /// the input back: it has no source form, or a pin can't give its locale and zone; or it came
+    /// from what this machine kept, a search or a token; or on every failure when that's asked for.
+    /// A token's failure names no seed to pin, as none drew it.
+    private List<Fact> withReplay(List<Fact> facts, Found found, Shown shown) {
+      boolean pins =
+          shown.pin().isPresent() && facts.stream().anyMatch(fact -> fact.key().equals("pin it"));
+      boolean always = Settings.printsTokens();
+      var token = shown.token().filter(text -> always || text.length() <= Token.SHOWN_AT_MOST);
+      if (token.isEmpty() || (pins && found.by() == By.SEED && !always)) {
+        return facts;
+      }
+      var with = new ArrayList<>(facts);
+      if (!pins && found.by() == By.TOKEN) {
+        with.removeIf(fact -> fact.key().equals("pin it"));
+      }
+      int at = with.size() - (shown.rerun().isPresent() ? 1 : 0);
+      with.add(at, new Fact(Report.REPLAY, Host.replay(command, token.get())));
+      return with;
     }
 
     /// `facts` with the locale and zone the shrunk try ran under, where it needs other than the
@@ -1114,7 +1295,7 @@ final class Runner {
       }
       var savedUnder = found.savedUnder();
       if (savedUnder != null && !savedUnder.equals(ZoneDomain.tzdb())) {
-        warnings.add(otherTzdb(savedUnder));
+        warnings.add(found.by() == By.TOKEN ? otherTzdbOfToken(savedUnder) : otherTzdb(savedUnder));
       }
       return warnings;
     }
@@ -1179,6 +1360,7 @@ final class Runner {
       event.put("pin", shown.pin().orElse(null));
       event.put("failsForAny", shown.anyOf());
       event.put("rerun", shown.rerun().orElse(null));
+      shown.token().ifPresent(token -> event.put("token", token));
       event.put("assertion", failure.getMessage());
       event.put("location", location(failure));
       event.put("statistics", found.counts());
@@ -1364,6 +1546,12 @@ final class Runner {
 
     /// A try, not run when its drawn choices are one of `skip`'s.
     private Attempt attempt(Choices choices, @Nullable Set<TypedChoices> skip) {
+      return attemptUnless(
+          drawn -> skip != null && skip.contains(drawn.drawn()) ? DUPLICATE : null, choices);
+    }
+
+    /// A try, not run when `unready` says what discards its drawn choices.
+    private Attempt attemptUnless(Unready unready, Choices choices) {
       Object[] values;
       Ambient.@Nullable Drawn ambient = null;
       var source = new Source(choices);
@@ -1383,10 +1571,8 @@ final class Runner {
           drawing[0] = System.nanoTime() - start;
         }
       }
-      if (skip != null && !skip.isEmpty() && skip.contains(choices.drawn())) {
-        return discarded(choices, DUPLICATE);
-      }
-      return run(choices, values, source.written(), ambient);
+      var by = unready.by(choices);
+      return by != null ? discarded(choices, by) : run(choices, values, source.written(), ambient);
     }
 
     /// The check on `values`, under `ambient`'s locale and zone when the property is `.ambient()`
@@ -1807,7 +1993,17 @@ final class Runner {
       run.fail(
           store,
           corpus,
-          new Found(attempt, seed, how, tried, discarded, counts, sizes(), entry(), null));
+          new Found(
+              attempt,
+              seed,
+              entry() ? By.KEPT : By.SEED,
+              how,
+              tried,
+              discarded,
+              counts,
+              sizes(),
+              entry(),
+              null));
     }
   }
 
@@ -1860,6 +2056,21 @@ final class Runner {
     private final @Nullable Long seed;
 
     private final Counted counted;
+
+    /// Whether the property ran one input alone, a replay token's, and has said so: a pass that
+    /// claims nothing of what its tries reached.
+    private boolean replayed;
+
+    /// What a replay token's input passed leaves, its event written.
+    private static Passed replayed(Run run) {
+      var passed = new Passed(0, null, run, null, new Counted(0, 0));
+      passed.replayed = true;
+      return passed;
+    }
+
+    boolean replayed() {
+      return replayed;
+    }
 
     private Passed(
         int drawn,

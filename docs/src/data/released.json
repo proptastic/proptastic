@@ -3,7 +3,7 @@
     "release": "1.4.0",
     "contract": "the release commit",
     "surface": {
-      "decisions": 225,
+      "decisions": 226,
       "names": [
         "setting:PROPTASTIC_AGENT",
         "setting:PROPTASTIC_BUDGET",
@@ -31,6 +31,7 @@
         "setting:PROPTASTIC_SHRINK",
         "setting:PROPTASTIC_STATISTICS",
         "setting:PROPTASTIC_TLC",
+        "setting:PROPTASTIC_TOKENS",
         "setting:PROPTASTIC_TRIES",
         "type:Argument",
         "type:Bound",

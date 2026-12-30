@@ -9,6 +9,7 @@ import io.proptastic.core.Events;
 import io.proptastic.core.FileName;
 import io.proptastic.core.Spans;
 import io.proptastic.core.Store;
+import io.proptastic.core.Token;
 import io.proptastic.core.TypedChoices;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -849,6 +850,26 @@ class ContractTest {
           .as(text(golden.get("what")))
           .isEqualTo(text(golden.get("id")));
       assertThat(TypedChoices.parse(choices).text()).as("written as read").isEqualTo(choices);
+    }
+  }
+
+  /** Each golden token is written and read as the contract has it, and no refused one is read. */
+  @Test
+  void eachGoldenTokenIsWrittenAndRead() {
+    var tokens = COUNTEREXAMPLES.get("tokens");
+    for (var golden : tokens.get("golden").values()) {
+      var what = text(golden.get("what"));
+      var said = text(golden.get("token"));
+      var property = text(golden.get("property"));
+      var choices = TypedChoices.parse(text(golden.get("choices")));
+      var tzdb = golden.has("tzdb") ? text(golden.get("tzdb")) : null;
+      assertThat(Token.of(property, choices, tzdb).orElseThrow().text()).as(what).isEqualTo(said);
+      var read = Token.parse(said).orElseThrow();
+      assertThat(read.fits(property, choices)).as(what).isTrue();
+      assertThat(read.tzdb()).as(what).isEqualTo(tzdb);
+    }
+    for (var refused : strings(tokens.get("refused"))) {
+      assertThat(Token.parse(refused)).as("\"%s\" is refused", refused).isEmpty();
     }
   }
 

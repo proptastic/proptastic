@@ -176,18 +176,46 @@ class RunTest {
             "seed", List.of("0x5eed"),
             "replay", List.of(""),
             "no-shrink", List.of(""),
-            "statistics", List.of(""));
+            "statistics", List.of(""),
+            "tokens", List.of(""));
     assertThat(run("run", options).variables("./gradlew proptasticRun -Pproptastic."))
         .containsExactly(
             Map.entry("PROPTASTIC_COMMANDS", "./gradlew proptasticRun -Pproptastic."),
             Map.entry("PROPTASTIC_SEED", "0x5eed"),
             Map.entry("PROPTASTIC_TRIES", "0"),
             Map.entry("PROPTASTIC_SHRINK", "false"),
-            Map.entry("PROPTASTIC_STATISTICS", "on"));
+            Map.entry("PROPTASTIC_STATISTICS", "on"),
+            Map.entry("PROPTASTIC_TOKENS", "on"));
     assertThatThrownBy(
             () -> run("run", Map.of("replay", List.of(""), "tries", List.of("5"))).variables("x"))
         .hasMessage(
             "--replay runs no new tries, so it doesn't go with --tries=5: give one or the other.");
+  }
+
+  @Test
+  void aReplayTokenReachesTheTestsInPlaceOfNoTries() {
+    var only = List.of("SortTest#sorts()");
+    var token = "pt1_50f2b393_1_z3";
+    var asked = Map.of("replay", List.of(token), "only", only);
+    assertThat(run("run", asked).variables("proptastic"))
+        .containsExactly(
+            Map.entry("PROPTASTIC_COMMANDS", "proptastic"), Map.entry("PROPTASTIC_REPLAY", token));
+    assertThat(Options.args("run", Options.of(asked)))
+        .containsExactly("run", "--only=SortTest#sorts()", "--replay=" + token);
+    // a flag as a build plugin gives it
+    assertThat(Options.args("run", Options.of(Map.of("replay", List.of("true")))))
+        .containsExactly("run", "--replay");
+    var at = Map.of("replay", List.of(token), "at", List.of("SortTest.java:9"));
+    assertThat(run("run", at).variables("proptastic")).containsEntry("PROPTASTIC_REPLAY", token);
+    assertThatThrownBy(
+            () -> run("run", Map.of("replay", List.of("yes"), "only", only)).plan(List.of()))
+        .hasMessage(
+            "--replay takes nothing, or a whole replay token, as a failure prints it, pt1_ and what"
+                + " follows, not yes.");
+    assertThatThrownBy(() -> run("run", Map.of("replay", List.of(token))).plan(List.of()))
+        .hasMessage(
+            "--replay with a token runs one property's input: say which property with --only or"
+                + " --at, as the failure's replay line does.");
   }
 
   @Test

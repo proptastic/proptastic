@@ -35,6 +35,7 @@ public final class Options {
               "replay",
               "no-shrink",
               "statistics",
+              "tokens",
               "report",
               "format",
               "color"),
@@ -76,9 +77,13 @@ public final class Options {
           "host",
           "a build plugin runs the build it's in, Gradle's or Maven's (decision 132)");
 
-  /** The options that are flags, given or not; the rest take a value. */
+  /**
+   * The options that are flags, given or not; the rest take a value. {@code replay} may have one, a
+   * replay token ({@link Replay}).
+   */
   public static final List<String> FLAGS =
-      List.of("replay", "no-shrink", "statistics", "propose", "accept", "remove", "prune");
+      List.of(
+          "replay", "no-shrink", "statistics", "tokens", "propose", "accept", "remove", "prune");
 
   /** The options given more than once, each value its own. */
   public static final List<String> REPEATED = List.of("only", "at", "skip", "report");
@@ -133,7 +138,7 @@ public final class Options {
     for (var name : COMMANDS.getOrDefault(command, List.of())) {
       if (FLAGS.contains(name)) {
         if (options.flag(name)) {
-          args.add("--" + name);
+          args.add("--" + name + Replay.said(name, options));
         }
       } else {
         options.values(name).forEach(value -> args.add("--" + name + "=" + value));

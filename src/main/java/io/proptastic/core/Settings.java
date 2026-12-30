@@ -14,6 +14,8 @@ import java.util.OptionalLong;
  * change them between runs in one JVM. Each is a {@link Setting}: a system property, else its
  * environment variable.
  *
+ * @param token the one input to run, in place of every other, when {@code PROPTASTIC_REPLAY} is a
+ *     replay token
  * @param tries how many tries the property makes, corpus entries included unless {@code
  *     corpusCounts} is false
  * @param corpusCounts whether corpus entries count toward {@code tries}; false in the {@code pr}
@@ -25,6 +27,7 @@ public record Settings(
     int tries,
     boolean shrink,
     boolean replay,
+    Optional<Token> token,
     Path dir,
     int shrinkBudget,
     Profile profile,
@@ -218,6 +221,16 @@ public record Settings(
             + " require call may be wrong, such as 1e-9");
   }
 
+  /** Whether every failure on an input prints its replay token, {@code PROPTASTIC_TOKENS}. */
+  public static boolean printsTokens() {
+    return printsTokens(System.getenv());
+  }
+
+  /** {@link #printsTokens()}, with {@code environment} in place of the process's. */
+  static boolean printsTokens(Map<String, String> environment) {
+    return Setting.TOKENS.on(environment);
+  }
+
   /**
    * Whether a share {@code require} can't tell at the cap fails the property, {@code
    * PROPTASTIC_INCOMPLETE=fail}, or is reported and passes, {@code report}, the default.
@@ -376,6 +389,7 @@ public record Settings(
         counted,
         !"false".equals(Setting.SHRINK.value(environment)),
         !"false".equals(Setting.REPLAY.value(environment)),
+        outsideToken(environment),
         defaultDir(environment),
         SHRINK_BUDGET,
         profile,
@@ -384,6 +398,26 @@ public record Settings(
         outsideRecord(profile, environment),
         outsideBudget(environment),
         Optional.ofNullable(Setting.LOG.value(environment)).map(Path::of));
+  }
+
+  /**
+   * The input {@code PROPTASTIC_REPLAY} names, if it's a token; one cut short, or of a later form,
+   * is refused, as running anything else in its place would pass for a replay.
+   */
+  private static Optional<Token> outsideToken(Map<String, String> environment) {
+    var said = Setting.REPLAY.value(environment);
+    if (said == null || !Token.looksLike(said)) {
+      return Optional.empty();
+    }
+    var token = Token.parse(said);
+    if (token.isEmpty()) {
+      throw new IllegalArgumentException(
+          Plain.format(
+              "proptastic: %s is %s, which isn't a whole replay token: copy all of it from the"
+                  + " failure's replay line, pt1_ and what follows",
+              Setting.REPLAY.where(), said));
+    }
+    return token;
   }
 
   /** The tries {@code PROPTASTIC_TRIES} sets, over every chain's own. */

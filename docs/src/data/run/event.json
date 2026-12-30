@@ -29,6 +29,7 @@
   "pin" : ".example(/* aliceHas */ 50L, /* bobHas */ 0L, /* amount */ 50L)",
   "failsForAny" : [ "bobHas" ],
   "rerun" : "PROPTASTIC_SEED=0x4f1c2a9e7b3d5f60 ./gradlew test --tests 'BankAccountTest.aTransferWithAFeeKeepsTheTotal'",
+  "token" : "pt1_8f0ad315_50_0_49",
   "assertion" : "expected: <50> but was: <51>",
   "location" : {
     "path" : "bank/BankAccountTest.java",

@@ -18,8 +18,8 @@ import java.util.List;
  *
  * <p>The counterexample key is always the longest, so its line keeps the two-space indent mutastic
  * reads. When a value spans lines, or a counterexample or pin line passes the width, every fact
- * stacks: the key on its own line, the value four spaces in below (Truth's rule). A rerun line is a
- * command to copy, so its length alone doesn't stack the block.
+ * stacks: the key on its own line, the value four spaces in below (Truth's rule). A rerun or a
+ * replay line is a command to copy, so its length alone doesn't stack the block.
  */
 @Internal
 public final class Report {
@@ -41,6 +41,12 @@ public final class Report {
   /** The key of the fact that says how to run the failing test again. */
   public static final String RERUN = "rerun";
 
+  /** The key of the fact that says how to run the failing input again, and no other. */
+  public static final String REPLAY = "replay";
+
+  /** The facts to copy, whose length alone doesn't stack the block. */
+  private static final java.util.Set<String> COPIED = java.util.Set.of(RERUN, REPLAY);
+
   /** The width a line may reach unless {@code COLUMNS} says otherwise. */
   public static final int WIDTH_BY_DEFAULT = 100;
 
@@ -61,7 +67,7 @@ public final class Report {
 
   /**
    * Whether every fact goes key-on-one-line, value below: when a value spans lines, or a line other
-   * than {@code rerun}, which is for copying, would pass the width.
+   * than {@code rerun} and {@code replay}, which are for copying, would pass the width.
    */
   public static boolean stacks(List<Fact> facts, int width) {
     int key = facts.stream().mapToInt(fact -> fact.key().length()).max().orElse(0);
@@ -72,7 +78,7 @@ public final class Report {
     return facts.stream()
         .anyMatch(fact ->
             fact.value().contains("\n")
-                || (!fact.key().equals(RERUN) && 2 + key + 2 + fact.value().length() > width));
+                || (!COPIED.contains(fact.key()) && 2 + key + 2 + fact.value().length() > width));
   }
 
   /** The header, the facts, then any {@code !} warnings, which take no part in the alignment. */

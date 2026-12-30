@@ -176,6 +176,7 @@ public final class Reports {
       options.value(option).ifPresent(value -> asked.put(option, value));
     }
     asked.put("replay", options.flag("replay"));
+    Replay.value(options).ifPresent(token -> asked.put("token", token));
     if (options.flag("no-shrink")) {
       asked.put("noShrink", true);
     }
