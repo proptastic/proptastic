@@ -36,10 +36,10 @@ class CommandLinesTest {
   /** The code blocks commands are typed in. */
   private static final Set<String> SHELLS = Set.of("sh", "bash", "shell", "console", "");
 
-  /** What a capture prints before a command to run: a failure's rerun line, a summary's Next. */
+  /** What a capture prints before a command to run: a failure's replay and rerun lines, a summary's Next. */
   private static final Pattern PRINTED =
       Pattern.compile(
-          "(?:rerun:|reproduce:|or propose:|done when:|Next:|·)\\s+(?<command>proptastic [^·]+)");
+          "(?:replay:|rerun:|reproduce:|or propose:|done when:|Next:|·)\\s+(?<command>proptastic [^·]+)");
 
   /** A variable set for the command, `PROPTASTIC_SEED=0x1 `, or a prompt, `$ `, before it. */
   private static final Pattern BEFORE = Pattern.compile("^(?:\\$\\s+)?(?:[A-Z_]+=\\S+\\s+)*");
@@ -96,6 +96,7 @@ class CommandLinesTest {
     assertThat(parsed(model, words("proptastic run --for=30m"))).contains("run takes no --for");
     assertThat(parsed(model, words("proptastic run --format=xml"))).isPresent();
     assertThat(parsed(model, words("proptastic run --replay=yes"))).isPresent();
+    assertThat(parsed(model, words("proptastic run --only=a --replay=pt1_50f2b393_1"))).isEmpty();
     assertThat(parsed(model, words("proptastic fuzz --for"))).isPresent();
     assertThat(parsed(model, words("proptastic run --report=json:out/r.json -- --offline")))
         .isEmpty();
@@ -161,7 +162,9 @@ class CommandLinesTest {
       return Optional.of(line.command() + " takes no " + name);
     }
     if (kind(line.model(), name).equals("flag")) {
-      return word.contains("=") ? Optional.of(name + " takes no value") : Optional.empty();
+      // the one flag that may have a value, and only a replay token (decision 226)
+      boolean fits = !word.contains("=") || word.startsWith("--replay=pt1_");
+      return fits ? Optional.empty() : Optional.of(name + " takes no value");
     }
     var value = word.contains("=") ? word.substring(word.indexOf('=') + 1) : next;
     return value.isEmpty() ? Optional.of(name + " needs a value") : chosen(line, name, value);
