@@ -94,6 +94,8 @@ class TokenTest {
             "pt1_50f2b393_z2_z2",
             "pt1_50f2b393_z1000001",
             "pt1_50f2b393_z1000000_0",
+            "pt1_50f2b393_z1000000_1",
+            "pt1_50f2b393_z999999_1_1",
             "pt1_50f2b393_z99999999999",
             "pt1_50f2b393_18446744073709551616",
             "pt1_50f2b393_-1",
@@ -106,6 +108,7 @@ class TokenTest {
       assertEquals(Optional.empty(), Token.parse(refused), refused);
     }
     assertEquals(1_000_000, Token.parse("pt1_50f2b393_z1000000").orElseThrow().size());
+    assertEquals(1_000_000, Token.parse("pt1_50f2b393_1_z999999").orElseThrow().size());
     assertEquals(
         -1, Token.parse("pt1_50f2b393_18446744073709551615").orElseThrow().choices().value(0));
   }
