@@ -125,7 +125,12 @@ public final class DateTimeDomain extends Domain<LocalDateTime> {
 
   @Override
   LocalDateTime drawFrom(Source source) {
+    int mark = source.mark();
     var date = dates.drawFrom(source);
+    // no edge and its place: an edge's class and member say nothing of the day before
+    if (source.mark() == mark + 2) {
+      source.timeFollows();
+    }
     return date.atTime(timesOn(date).plain(source));
   }
 

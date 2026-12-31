@@ -13,11 +13,12 @@ import java.util.stream.Stream;
  * Two places changed in one step, tried once no pass and no relation between draws makes progress:
  * an element deleted and the numbers past it lowered, as an index into a list is one less once an
  * element before it goes; an amount moved from a number to the next, as where only their sum
- * matters; and two neighbouring runs of choices swapped, as a tree's branches are. Changing either
- * place alone passes, so every other pass stops short of these. Last, a number lowered while a
- * later choice, under any bound, is raised, as where a tree's key can go to its simplest only if
- * another takes its place; and a run of choices deleted while one after it moves by one, as a
- * term's variable counts one binder fewer once the binder goes.
+ * matters; a date-time moved to the last time of the next day nearer the anchor; and two
+ * neighbouring runs of choices swapped, as a tree's branches are. Changing either place alone
+ * passes, so every other pass stops short of these. Last, a number lowered while a later choice,
+ * under any bound, is raised, as where a tree's key can go to its simplest only if another takes
+ * its place; and a run of choices deleted while one after it moves by one, as a term's variable
+ * counts one binder fewer once the binder goes.
  */
 @Internal
 public final class Together extends Stage {
@@ -53,6 +54,7 @@ public final class Together extends Stage {
     boolean progress =
         together.deleteAndLower()
             || together.moveToNext()
+            || together.endDaysNearer()
             || together.swapNeighbours()
             || together.lowerAndRaise();
     if (!progress) {
@@ -157,6 +159,42 @@ public final class Together extends Stage {
     long value = choices.value(at);
     var room = List.of(by, choices.bound(at) - value);
     return value + Collections.min(room, Long::compareUnsigned);
+  }
+
+  /**
+   * How far below a day's place the next day nearer the anchor is: two while places step between
+   * the days either side of it, one past the end of the shorter side.
+   */
+  private static final List<Long> NEARER = List.of(2L, 1L);
+
+  /**
+   * Each date-time in turn moved to the next day nearer the anchor, at that day's last time: where
+   * that day fails only from some time on, its midnight passes, so neither the day nor the time
+   * goes lower alone (decision 227).
+   */
+  private boolean endDaysNearer() {
+    boolean progress = false;
+    for (int nth = 0; nth < current.days().length; nth++) {
+      progress |= endADayNearer(current.days()[nth]);
+    }
+    return progress;
+  }
+
+  /** The day whose place is at {@code day} moved nearer the anchor, and its time to the last. */
+  private boolean endADayNearer(int day) {
+    var best = current;
+    return first(
+        NEARER.stream()
+            .filter(nearer -> Long.compareUnsigned(nearer, best.value(day)) <= 0)
+            .map(nearer -> atItsLastTime(best, day, best.value(day) - nearer)));
+  }
+
+  /** {@code best} with the day at {@code day} at {@code place}, and the time on it the last. */
+  private static TypedChoices atItsLastTime(TypedChoices best, int day, long place) {
+    var bounds = best.bounds();
+    // any time's bound, as best's day may be a bound's own: a draw holds it to the day's
+    bounds[day + 1] = -1;
+    return TypedChoices.of(best.with(day, place).with(day + 1, -1).values(), bounds);
   }
 
   /** Where two neighbouring runs of choices are: the second starts where the first ends. */
