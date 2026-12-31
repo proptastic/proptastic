@@ -49,6 +49,9 @@ public abstract class Choices {
   /** The spans a plain path drew one of its domain's edges in, in order, apart. */
   private final List<Form> asEdges = new ArrayList<>();
 
+  /** Where each day drawn from its place is, a time on it drawn next; kept only where spans are. */
+  private final List<Integer> days = new ArrayList<>();
+
   /** Each span's label, in the order they opened; none until a span opens. */
   private Spans.Label[] spanLabels = NO_LABELS;
 
@@ -377,12 +380,24 @@ public abstract class Choices {
   }
 
   /**
+   * Says that the last choice drawn is a day's place, and that the next is a time on it: so a
+   * shrinker can lower the day and raise the time together.
+   */
+  public final void timeFollows() {
+    if (spanning) {
+      days.add(size - 1);
+    }
+  }
+
+  /**
    * The choices drawn so far, in order, each with the bound it was drawn under, and the choices
    * that draw the same values with no edge, and with each edge a plain path drew as that edge.
    */
   public final TypedChoices drawn() {
     var typed =
-        TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size)).withSpans(spans());
+        TypedChoices.of(Arrays.copyOf(drawn, size), Arrays.copyOf(bounds, size))
+            .withSpans(spans())
+            .withDays(days.stream().mapToInt(Integer::intValue).toArray());
     var all = encoded ? typed.withEncodings(Arrays.copyOf(encodings, size)) : typed;
     if (plainly.isEmpty() && asEdges.isEmpty()) {
       return all;

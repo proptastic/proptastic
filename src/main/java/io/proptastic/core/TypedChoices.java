@@ -17,6 +17,8 @@ import org.jspecify.annotations.Nullable;
  */
 @Internal
 public final class TypedChoices {
+  private static final int[] NO_DAYS = {};
+
   private static final TypedChoices EMPTY = new TypedChoices(new long[0], new long[0]);
 
   private final long[] values;
@@ -33,6 +35,9 @@ public final class TypedChoices {
 
   /** Where each draw that read these choices starts and ends (decision 108); none if unknown. */
   private final Spans spans;
+
+  /** Where each day drawn from its place is, a time on it drawn next, in order; none if unknown. */
+  private final int[] days;
 
   /**
    * How a domain turns one of its values into the choice that draws it, so fuzz can put a value the
@@ -62,6 +67,7 @@ public final class TypedChoices {
     this.asEdges = null;
     this.encodings = null;
     this.spans = Spans.none();
+    this.days = NO_DAYS;
   }
 
   /** {@code base}'s choices, with these other forms of them. */
@@ -73,6 +79,7 @@ public final class TypedChoices {
     this.asEdges = asEdges;
     this.encodings = base.encodings;
     this.spans = base.spans;
+    this.days = base.days;
   }
 
   /** {@code base}'s choices and forms, with these encodings. */
@@ -83,6 +90,7 @@ public final class TypedChoices {
     this.asEdges = base.asEdges;
     this.encodings = encodings;
     this.spans = base.spans;
+    this.days = base.days;
   }
 
   /** {@code base}'s choices, forms and encodings, with these spans. */
@@ -93,6 +101,18 @@ public final class TypedChoices {
     this.asEdges = base.asEdges;
     this.encodings = base.encodings;
     this.spans = spans;
+    this.days = base.days;
+  }
+
+  /** {@code base}'s choices, forms, encodings and spans, with these days. */
+  private TypedChoices(TypedChoices base, int[] days) {
+    this.values = base.values;
+    this.bounds = base.bounds;
+    this.plain = base.plain;
+    this.asEdges = base.asEdges;
+    this.encodings = base.encodings;
+    this.spans = base.spans;
+    this.days = days;
   }
 
   /** Each value with the bound at the same place; the arrays are copied. */
@@ -161,6 +181,19 @@ public final class TypedChoices {
   /** Where each draw that read these choices starts and ends; none where that isn't known. */
   public Spans spans() {
     return spans;
+  }
+
+  /**
+   * These choices, knowing {@code days}, where each day drawn from its place is, a time on it drawn
+   * next. Not part of what the files keep, nor of {@link #equals}: a replay works them out again.
+   */
+  TypedChoices withDays(int[] days) {
+    return new TypedChoices(this, days);
+  }
+
+  /** Where each day drawn from its place is, a time on it next; none where that isn't known. */
+  public int[] days() {
+    return days.clone();
   }
 
   /**

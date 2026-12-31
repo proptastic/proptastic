@@ -294,6 +294,12 @@ public final class Source {
     return choices.mark();
   }
 
+  /// Says the last choice drawn is a day's place, and the next a time on it: see
+  /// [Choices#timeFollows].
+  void timeFollows() {
+    choices.timeFollows();
+  }
+
   /// The choices drawn from `mark` on, as [#mark] gave it.
   TypedChoices since(int mark) {
     return choices.drawnSince(mark);
