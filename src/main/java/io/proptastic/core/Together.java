@@ -167,6 +167,9 @@ public final class Together extends Stage {
    */
   private static final List<Long> NEARER = List.of(2L, 1L);
 
+  /** The last time on any day, the highest unsigned choice: a draw holds it to the day's bound. */
+  private static final long LAST_TIME = -1;
+
   /**
    * Each date-time in turn moved to the next day nearer the anchor, at that day's last time: where
    * that day fails only from some time on, its midnight passes, so neither the day nor the time
@@ -186,15 +189,7 @@ public final class Together extends Stage {
     return first(
         NEARER.stream()
             .filter(nearer -> Long.compareUnsigned(nearer, best.value(day)) <= 0)
-            .map(nearer -> atItsLastTime(best, day, best.value(day) - nearer)));
-  }
-
-  /** {@code best} with the day at {@code day} at {@code place}, and the time on it the last. */
-  private static TypedChoices atItsLastTime(TypedChoices best, int day, long place) {
-    var bounds = best.bounds();
-    // any time's bound, as best's day may be a bound's own: a draw holds it to the day's
-    bounds[day + 1] = -1;
-    return TypedChoices.of(best.with(day, place).with(day + 1, -1).values(), bounds);
+            .map(nearer -> best.with(day, best.value(day) - nearer).with(day + 1, LAST_TIME)));
   }
 
   /** Where two neighbouring runs of choices are: the second starts where the first ends. */
