@@ -45,6 +45,12 @@ class ChoicesTest {
   }
 
   @Test
+  void anEmptyBufferIsAnOverrunForAFlagToo() {
+    var source = Choices.bytes(ByteBuffer.wrap(new byte[0]));
+    assertThrows(Choices.Overrun.class, () -> source.flag(0.5));
+  }
+
+  @Test
   void eachDrawIsKeptWithItsBoundFlagsToo() {
     var source = Choices.random(new SplittableRandom(2));
     source.flag(0.5);

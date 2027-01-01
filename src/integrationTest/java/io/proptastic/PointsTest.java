@@ -298,6 +298,21 @@ class PointsTest {
     }
   }
 
+  /** The same call is noted once a run, and again by the run after. */
+  @Test
+  void aNewRunNotesTheSameCallAgain() {
+    Points.newRun();
+    Points.unsaid(); // what another test left
+    Points.unswitched("Minted.mint defines a hidden class");
+    Points.unswitched("Minted.mint defines a hidden class");
+    assertThat(Points.unsaid()).containsExactly("Minted.mint defines a hidden class");
+    Points.unswitched("Minted.mint defines a hidden class");
+    assertThat(Points.unsaid()).isEmpty();
+    Points.newRun();
+    Points.unswitched("Minted.mint defines a hidden class");
+    assertThat(Points.unsaid()).containsExactly("Minted.mint defines a hidden class");
+  }
+
   /**
    * A call no point can be put inside is said by the next pass, once (decision 65): the pass claims
    * no more than it searched.

@@ -569,9 +569,6 @@ public final class Show {
   }
 
   private Optional<String> scalar(Object value) {
-    if (value == null) {
-      return Optional.of("null");
-    }
     if (value instanceof String text) {
       return Optional.of(quoted(text));
     }

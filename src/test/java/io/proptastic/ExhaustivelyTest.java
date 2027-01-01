@@ -152,6 +152,34 @@ class ExhaustivelyTest {
     assertThat(failure.getMessage()).contains("too rare: \"one\" in 1 of 20 tries (5%), needs 10%");
   }
 
+  /** One in ten is exactly the 10% asked: each value counts once, no more and no fewer. */
+  @Test
+  void aShareOfExactlyWhatWasAskedPasses() {
+    var seen = new ArrayList<Integer>();
+    forAll(integers().atLeast(1).atMost(10))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(number -> {
+          seen.add(number);
+          require(10, number == 1, "one");
+        });
+    assertThat(seen).hasSize(10);
+  }
+
+  /** A discarded value isn't a try, yet it has run: the run ends once every value has. */
+  @Test
+  void valuesTheCheckDiscardsEndTheRunToo() {
+    var seen = new ArrayList<Integer>();
+    forAll(integers().atLeast(1).atMost(20))
+        .exhaustively()
+        .allow("nondeterministic", "counts its checks")
+        .check(number -> {
+          seen.add(number);
+          assume(number != 7);
+        });
+    assertThat(seen).hasSize(20).doesNotHaveDuplicates();
+  }
+
   @Test
   void theSimplestComesFirst() {
     var seen = new ArrayList<List<Object>>();
