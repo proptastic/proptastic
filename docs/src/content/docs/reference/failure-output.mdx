@@ -3,7 +3,6 @@ title: Failure output
 description: Every fact a failure prints and every rule for how it's laid out, each shown as proptastic prints it, for people and for the tools that read it.
 ---
 
-import NewIn from '../../../components/NewIn.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
@@ -110,7 +109,7 @@ Swift Testing's own lines come first: the issue, with the file and the line of t
   earlier one is. The pin keeps both values.
 - **`replay`** is printed when the pin or the seed can't bring the input back: it has no source
   form, or ran under a locale and zone a pin can't give, or came from the saved counterexample, the
-  corpus, a search or a replay token. `PROPTASTIC_TOKENS=on`<NewIn item="setting:PROPTASTIC_TOKENS" />
+  corpus, a search or a replay token. `PROPTASTIC_TOKENS=on`
   prints it on every failure.
   [The replay line](/concepts/seeds-and-replay/#the-replay-line) says what it does.
 - **`rerun`** is printed when proptastic knows the command that ran the test, and selects exactly

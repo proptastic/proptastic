@@ -15,7 +15,7 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
           cargo +1.100.0 install --locked proptastic-cli \
             --git https://github.com/proptastic/proptastic-rs \
-            --rev 31c68fc3bb0cd544e64a0b72ecee29a3e943b62f
+            --rev fc6507cc031cec65d0c5b1bacb20ab2ccf034e4f
       # The corpus pull requests start from, kept between runs. v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
