@@ -4,6 +4,7 @@ description: The JSON Schemas proptastic's files follow, the events, the manifes
 ---
 
 import SchemaFields from '../../../components/SchemaFields.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 proptastic writes files that other tools read: your CI, mutastic, a coding agent, the proptastic
 command. Each has a JSON Schema, kept in the [contract](https://github.com/proptastic/proptastic/tree/main/contract/schemas)
@@ -52,6 +53,15 @@ The proptastic command writes these, around the properties' own:
 <SchemaFields name="events" def="runFinished" />
 
 <SchemaFields name="events" def="runFailed" />
+
+### doctor-finding and doctor-finished
+
+`proptastic doctor --format=jsonl` <NewIn item="decision:228" /> writes a `doctor-finding` for each
+thing it finds, then `doctor-finished`:
+
+<SchemaFields name="events" def="doctorFinding" />
+
+<SchemaFields name="events" def="doctorFinished" />
 
 ## explain
 

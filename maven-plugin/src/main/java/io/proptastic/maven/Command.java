@@ -31,11 +31,12 @@ abstract class Command {
       case "explain" -> new ExplainCommand(build);
       case "example" -> new ExampleCommand(build);
       case "corpus" -> new CorpusCommand(build);
+      case "doctor" -> new DoctorCommand(build);
       default ->
           throw Failure.Code.UNKNOWN_COMMAND.with(
               "proptastic has no goal "
                   + goal
-                  + ": its goals are run, fuzz, explain, example and corpus.");
+                  + ": its goals are run, fuzz, explain, example, corpus and doctor.");
     };
   }
 

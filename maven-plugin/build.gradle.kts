@@ -13,7 +13,7 @@ plugins {
 
 group = "io.proptastic"
 version = rootProject.version
-description = "Runs proptastic's commands from the build: run, fuzz, explain, example, corpus."
+description = "Runs proptastic's commands from the build: run, fuzz, explain, example, corpus, doctor."
 
 repositories {
     mavenCentral()

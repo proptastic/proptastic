@@ -49,6 +49,21 @@ public record Spelling(String prefix, Style style, String after) {
     return String.join(" ", written);
   }
 
+  /**
+   * The build's own command that runs every test of the source {@code sets}, each by the task of
+   * its name, whether or not it's up to date: {@code ./gradlew test --rerun} or {@code ./mvnw
+   * test}, and {@code ./mvnw verify} where {@code integration}, as Failsafe runs those after it.
+   */
+  String tests(List<String> sets, boolean integration) {
+    var build = prefix.substring(0, prefix.length() - "proptastic".length());
+    if (style == Style.TASK) {
+      int space = build.lastIndexOf(' ') + 1;
+      var tasks = sets.stream().map(set -> build.substring(space) + set + " --rerun").toList();
+      return build.substring(0, space) + String.join(" ", tasks);
+    }
+    return build + (integration ? "verify" : "test");
+  }
+
   /** {@code words}, the values of each repeated option in its first one, a comma apart. */
   private static List<String> joined(String... words) {
     var joined = new LinkedHashMap<String, String>();

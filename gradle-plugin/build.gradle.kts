@@ -13,7 +13,7 @@ plugins {
 group = "io.proptastic"
 version = rootProject.version
 // What the Gradle Plugin Portal shows as its listing, and Maven Central as the POM's description.
-description = "Runs proptastic's commands from the build: run, fuzz, explain, example, corpus."
+description = "Runs proptastic's commands from the build: run, fuzz, explain, example, corpus, doctor."
 
 repositories {
     mavenCentral()

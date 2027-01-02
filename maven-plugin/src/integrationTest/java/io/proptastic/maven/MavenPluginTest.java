@@ -186,6 +186,50 @@ class MavenPluginTest {
   }
 
   @Test
+  void doctorReadsTheProjectAndRunsNoTest() throws IOException {
+    var project = project("doctor", "");
+    var source = project.resolve("src/test/java/com/example/SurefireProperties.java");
+    Files.writeString(
+        source.resolveSibling("CartProps.java"),
+        "package com.example;\n\nclass CartProps {\n  // the sample's build leaves this name out\n"
+            + "  void holds() {\n"
+            + "    io.proptastic.Proptastic.forAll(io.proptastic.Proptastic.integers())"
+            + ".check(number -> {});\n  }\n}\n");
+    var before = mvn(project, "proptastic:doctor");
+    assertThat(before.exit()).as(before.output()).isZero();
+    assertThat(before.output())
+        .contains("and no run of them on record here")
+        .contains("     fix  ./mvnw proptastic:run\n")
+        .contains("   Waiting  5 checks need a run\n")
+        .doesNotContain("Tests run:");
+    mvn(project, "proptastic:run", "-Dproptastic.seed=0x5eed");
+    var after = mvn(project, "proptastic:doctor");
+    assertThat(after.exit()).as(after.output()).isZero();
+    assertThat(after.output())
+        .contains(" ! 2 test files have properties that no run on record had  not-run\n")
+        .contains("     CartProps.java\n     FailsafeIT.java\n")
+        .contains("     fix  ./mvnw verify   to run every test once\n")
+        .doesNotContain("Tests run:");
+    // with no <includes>, Surefire goes by its own names, which this class hasn't
+    var pom = project.resolve("pom.xml");
+    Files.writeString(pom, Files.readString(pom).replaceAll("(?s)<includes>.*?</includes>", ""));
+    assertThat(mvn(project, "proptastic:doctor").output())
+        .contains("     Maven runs only classes named Test…, …Test, …Tests or …TestCase.\n")
+        .contains("     fix  rename CartProps.java, or list it in the <includes>");
+    Files.writeString(
+        pom,
+        Files.readString(pom)
+            .replace(
+                "<configuration></configuration>",
+                "<configuration><tries>1k</tries></configuration>"));
+    var broken = mvn(project, "proptastic:doctor");
+    assertThat(broken.exit()).as(broken.output()).isNotZero();
+    assertThat(broken.output())
+        .contains(" ✗ PROPTASTIC_TRIES is 1k, which isn't a whole number, so every property fails")
+        .contains("     fix  change tries in the plugin's <configuration>, such as 1000\n");
+  }
+
+  @Test
   void aPinThatDoesntCompileIsTakenOutAgainAfterTheBuildFails() throws IOException {
     var project = project("compile", "");
     mvn(project, "proptastic:run", "-Dproptastic.seed=0x5eed");

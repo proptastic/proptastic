@@ -67,7 +67,8 @@ public record Formats(Spelling spelling) {
         .toList();
   }
 
-  private static Map<String, Object> event(String reason) {
+  /** An event of {@code reason}, its envelope alone. */
+  static Map<String, Object> event(String reason) {
     var event = new LinkedHashMap<String, Object>();
     event.put("schema", io.proptastic.core.Events.SCHEMA);
     event.put("reason", reason);

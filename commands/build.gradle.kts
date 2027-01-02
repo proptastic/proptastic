@@ -1,4 +1,4 @@
-// proptastic-commands: the CLI's five commands in Java, for the Gradle and Maven plugins, so a Java
+// proptastic-commands: the CLI's commands in Java, for the Gradle and Maven plugins, so a Java
 // project needs no native CLI (decision 102). It reads the files the library leaves as
 // proptastic-rs's CLI reads them, and is held to the same contract: the same options, the same
 // words, the same output for the same files, which its tests check against proptastic-rs's own
@@ -12,7 +12,7 @@ plugins {
 
 group = "io.proptastic"
 version = rootProject.version
-description = "proptastic's commands in Java, run, fuzz, explain, example and corpus, for the Gradle and Maven plugins."
+description = "proptastic's commands in Java, run, fuzz, explain, example, corpus and doctor, for the Gradle and Maven plugins."
 
 repositories {
     mavenCentral()
