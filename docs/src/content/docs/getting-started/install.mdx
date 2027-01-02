@@ -1,10 +1,9 @@
 ---
 title: Install
-description: Add proptastic to a Gradle or Maven build from Maven Central, or to a Rust crate from crates.io, or to a Swift package with SwiftPM, and install the proptastic command that runs any project's properties.
+description: Add proptastic to a Gradle or Maven build from Maven Central, to a Rust crate from crates.io, to a Swift package with SwiftPM, or to a C# or F# test project from NuGet, and install the proptastic command that runs any project's properties.
 ---
 
 import EditionTabs from '../../../components/EditionTabs.astro';
-import Coming from '../../../components/Coming.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import SwiftSnippet from '../../../components/SwiftSnippet.astro';
 import { Aside, Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -50,7 +49,14 @@ failures as it reports any other.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+- **.NET 10** or later, or **Unity**, with the package's .NET Standard 2.1 build.
+- **A test framework:** xUnit, NUnit or MSTest, whose tests `dotnet test` runs.
+
+</div>
+<div slot="fsharp">
+
+- **.NET 10** or later.
+- **A test framework:** xUnit, NUnit or MSTest, whose tests `dotnet test` runs.
 
 </div>
 </EditionTabs>
@@ -169,7 +175,7 @@ which adds it to `Cargo.toml`:
 
 ```toml title="Cargo.toml"
 [dev-dependencies]
-proptastic = "1.3.0"
+proptastic = "1.4.0"
 ```
 
 A property is a plain `#[test]`, so `cargo test` runs it, and cargo-nextest too; there's
@@ -197,7 +203,39 @@ and Xcode run it. There's nothing else to set up.
 </div>
 <div slot="csharp">
 
-<Coming edition="csharp" slice="CS6" />
+Add proptastic to your test project alone, as the tests use it and your code doesn't. In the test
+project's folder:
+
+```sh
+dotnet add package Proptastic
+```
+
+A property is a plain xUnit, NUnit or MSTest test, so `dotnet test` runs it, and your editor's test
+window too. There's nothing else to set up.
+
+For times in named regions, such as `Europe/London`, add `Proptastic.Zones` beside it, which brings
+NodaTime.
+
+In Unity, download the `io.proptastic` tarball from
+[the latest release](https://github.com/proptastic/proptastic-dotnet/releases/latest), and add it in
+the Package Manager with **Install package from tarball…**.
+
+</div>
+<div slot="fsharp">
+
+Add proptastic to your test project alone, as the tests use it and your code doesn't. In the test
+project's folder:
+
+```sh
+dotnet add package Proptastic.FSharp
+```
+
+It brings the library with it, and its words as functions to pipe. A property is a plain xUnit,
+NUnit or MSTest test, so `dotnet test` runs it, and your editor's test window too. There's nothing
+else to set up.
+
+For times in named regions, such as `Europe/London`, add `Proptastic.FSharp.Zones` beside it, which
+brings NodaTime.
 
 </div>
 </EditionTabs>
