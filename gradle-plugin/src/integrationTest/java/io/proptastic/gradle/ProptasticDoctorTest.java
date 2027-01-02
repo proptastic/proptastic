@@ -35,7 +35,7 @@ class ProptasticDoctorTest {
     assertThat(before.getOutput())
         .contains(
             " ! There are properties in 1 test file, and no run of them on record here  no-run\n")
-        .contains("     fix  gradle proptasticRun\n")
+        .contains("     fix  gradle proptasticRun   if one has passed already, the page has the")
         .contains("   Waiting  5 checks need a run\n    Doctor  [PASS] 1 to improve · 5 fine\n");
     ProptasticPluginTest.gradle(project, "proptasticRun").build();
     var after = ProptasticPluginTest.gradle(project, "proptasticDoctor").build();

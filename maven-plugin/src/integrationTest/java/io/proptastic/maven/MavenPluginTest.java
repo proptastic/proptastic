@@ -199,7 +199,7 @@ class MavenPluginTest {
     assertThat(before.exit()).as(before.output()).isZero();
     assertThat(before.output())
         .contains("and no run of them on record here")
-        .contains("     fix  ./mvnw proptastic:run\n")
+        .contains("     fix  ./mvnw proptastic:run   if one has passed already, the page has the")
         .contains("   Waiting  5 checks need a run\n")
         .doesNotContain("Tests run:");
     mvn(project, "proptastic:run", "-Dproptastic.seed=0x5eed");
