@@ -15,9 +15,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * {@code proptasticDoctor}: what's wrong with how the project uses proptastic, and what its last
- * run says of its properties, as {@code proptastic doctor} says it (decision 228). It reads files,
- * so it depends on no test task: nothing is compiled and no test runs. The build fails only when
- * something is broken.
+ * run says of its properties, as {@code proptastic doctor} says it. It reads files, so it depends
+ * on no test task: nothing is compiled and no test runs. The build fails only when something is
+ * broken.
  */
 @DisableCachingByDefault(because = "it reads what the last run left")
 public abstract class ProptasticDoctor extends DefaultTask {

@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
 
 /**
  * {@code doctor}: what's wrong with how a project uses proptastic, and what its last run says of
- * its properties, each with what fixes it (decision 228). It reads files: it builds nothing, runs
- * no test and writes nothing. Where no run is on record, the checks that need one wait, and say so.
+ * its properties, each with what fixes it. It reads files: it builds nothing, runs no test and
+ * writes nothing. Where no run is on record, the checks that need one wait, and say so.
  *
  * @param said how the answer is written
  * @param setup what the build gives the tests
