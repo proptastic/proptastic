@@ -23,6 +23,17 @@ class ContractTest {
   private static final JsonNode CONTRACT = read();
 
   @Test
+  void doctorsChecksAreTheContractsInItsOrder() {
+    var checks = new ArrayList<String>();
+    for (var check : CONTRACT.get("output").get("doctor").get("checks")) {
+      checks.add(check.get("id").asString() + " " + check.get("level").asString());
+    }
+    assertThat(Arrays.stream(Checkup.Check.values()))
+        .extracting(check -> check.spelled() + (check.broken() ? " broken" : " improve"))
+        .containsExactlyElementsOf(checks);
+  }
+
+  @Test
   void eachCommandTakesTheContractsOptionsButTheOnesLeftOut() {
     var commands = new ArrayList<String>();
     for (var command : CONTRACT.get("commands")) {

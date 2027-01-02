@@ -1,6 +1,10 @@
 package io.proptastic.maven;
 
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.apache.maven.model.ConfigurationContainer;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
@@ -23,6 +27,21 @@ final class Surefire {
   static boolean failsafe(MavenProject project) {
     return project.getBuildPlugins().stream()
         .anyMatch(plugin -> plugin.getArtifactId().equals(FAILSAFE));
+  }
+
+  /** The names of the classes Surefire runs, and Failsafe, where no configuration says others. */
+  private static final Pattern NAMED =
+      Pattern.compile("(?:Test.*|.*Test|.*Tests|.*TestCase|IT.*|.*IT|.*ITCase)");
+
+  /** The names of the classes the module's build runs; none when its pom says which it does. */
+  static Optional<Pattern> names(MavenProject project) {
+    boolean told =
+        project.getBuildPlugins().stream()
+            .filter(plugin -> Set.of(SUREFIRE, FAILSAFE).contains(plugin.getArtifactId()))
+            .flatMap(plugin -> Stream.concat(Stream.of(plugin), plugin.getExecutions().stream()))
+            .map(container -> (Xpp3Dom) container.getConfiguration())
+            .anyMatch(said -> said != null && said.getChild("includes") != null);
+    return told ? Optional.empty() : Optional.of(NAMED);
   }
 
   /** Sets {@code variables} on the module's tests, and, with {@code tests}, which run. */

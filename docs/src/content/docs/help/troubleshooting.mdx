@@ -12,10 +12,41 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import CliOutput from '../../../components/CliOutput.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 Most of what goes wrong with a property isn't a bug in your code: the build didn't run it, didn't
 show what it printed, or ran it with a setting it never saw. This page is arranged by what you
 see, with what causes it and what to do.
+
+## Check the whole setup
+
+`proptastic doctor` <NewIn item="decision:228" /> looks for the common causes at once, and for
+each thing it finds says what fixes it. It reads your settings, your test files and what the last
+run left. It builds nothing, runs no test and changes nothing.
+
+<EditionOnly edition="java" difference="E37">
+
+A Gradle or Maven project with [the plugin](/guides/build-plugins/) runs it as
+`./gradlew proptasticDoctor` or `./mvnw proptastic:doctor`.
+
+</EditionOnly>
+
+| Check | What it finds |
+| --- | --- |
+| `settings-unreadable` | A `PROPTASTIC_` setting no property can read, such as `PROPTASTIC_TRIES=1k` |
+| `proposals-unreadable` | A `.proptastic/proposals.yaml` that doesn't read |
+| `no-properties` | No test has a property yet |
+| `no-run` | Tests have properties, and no run is on record |
+| `not-run` | Test files whose properties no run on record had |
+| `fixed-seed` | A seed set in the code or the environment, so every run tries the same inputs |
+| `few-tries` | `PROPTASTIC_TRIES` below 100, which wins over what the code asks for |
+| `many-discards` | Properties that throw away half or more of what they draw |
+| `slow-properties` | A few properties that take most of the time |
+| `corpus-unused` | Saved inputs that belong to no property |
+| `proposals-waiting` | Proposed examples a person hasn't accepted or removed |
+
+The first two are broken, and it exits 1. The rest are advice, and it exits 0, so it never fails a
+build over them. A check that needs a run waits until there's one on record.
 
 ## The build ran no properties
 

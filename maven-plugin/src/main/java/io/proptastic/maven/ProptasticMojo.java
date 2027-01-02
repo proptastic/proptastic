@@ -98,7 +98,7 @@ abstract class ProptasticMojo extends AbstractMojo {
   }
 
   /** Why the build fails, as the answer said it: its exit. */
-  private static String failed(int exit) {
+  String failed(int exit) {
     return switch (exit) {
       case 3 ->
           "nothing new was found, but a property already fails or an input hung, as the"

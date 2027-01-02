@@ -1,6 +1,6 @@
 ---
 title: Commands from your build
-description: How each edition's builds take proptastic's five commands, from the Gradle and Maven plugins to the proptastic command over cargo, nextest, SwiftPM or Xcode.
+description: How each edition's builds take proptastic's commands, from the Gradle and Maven plugins to the proptastic command over cargo, nextest, SwiftPM or Xcode.
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -9,17 +9,18 @@ import CliOutput from '../../../components/CliOutput.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Coming from '../../../components/Coming.astro';
+import NewIn from '../../../components/NewIn.astro';
 
 Your build runs your properties without anything else, but the jobs around them, making a setting
-reach the tests, searching for longer, keeping a counterexample, need proptastic's five commands:
-`run`, `fuzz`, `explain`, `example` and `corpus`. This page says how your build takes them, and
-what each runs underneath.
+reach the tests, searching for longer, keeping a counterexample, need proptastic's commands:
+`run`, `fuzz`, `explain`, `example`, `corpus` and `doctor` <NewIn item="decision:228" />. This page
+says how your build takes them, and what each runs underneath.
 
 <EditionTabs>
 <div slot="java">
 
 A Gradle or Maven project can skip installing the `proptastic` command: the Gradle plugin and the
-Maven plugin run the same five commands from the build itself, and print what the command prints,
+Maven plugin run the same commands from the build itself, and print what the command prints,
 with every command they offer written as your build takes it. The command stays the way in for
 other builds.
 
@@ -133,8 +134,8 @@ proptastic {
     tries = "200"
 }`} lang="kotlin" title="build.gradle.kts" />
 
-The tasks are `proptasticRun`, `proptasticFuzz`, `proptasticExplain`, `proptasticExample` and
-`proptasticCorpus`, in the group `proptastic`. The `proptastic { }` block takes each
+The tasks are `proptasticRun`, `proptasticFuzz`, `proptasticExplain`, `proptasticExample`,
+`proptasticCorpus` and `proptasticDoctor`, in the group `proptastic`. The `proptastic { }` block takes each
 [setting](/reference/settings/) by its name in camel case without `PROPTASTIC_`: `seed`, `tries`,
 `corpusRecord`. The plugin sets each on every test task as its variable, so `./gradlew test` runs
 with them too, and a changed setting runs the tests again.
@@ -152,8 +153,8 @@ with them too, and a changed setting runs the tests again.
   </configuration>
 </plugin>`} lang="xml" title="pom.xml" />
 
-The goals are `proptastic:run`, `proptastic:fuzz`, `proptastic:explain`, `proptastic:example` and
-`proptastic:corpus`. `<extensions>true</extensions>` makes the plugin a build extension: it sets
+The goals are `proptastic:run`, `proptastic:fuzz`, `proptastic:explain`, `proptastic:example`,
+`proptastic:corpus` and `proptastic:doctor`. `<extensions>true</extensions>` makes the plugin a build extension: it sets
 each setting in its `<configuration>`, named as Gradle's, on Surefire and Failsafe, so `./mvnw
 test` runs with them too; and a goal runs the phase it needs first, so `./mvnw proptastic:run`
 compiles and runs the tests it answers of.
@@ -299,6 +300,27 @@ the property's examples alone ([Keeping a counterexample](/guides/keeping-an-exa
 inputs as [Keeping the corpus](/guides/corpus/) says. `.proptastic/fuzz/` is Gradle's fuzz task's
 output, and the corpus and the settings are each test task's inputs, so a change to one runs the
 tests again.
+
+`doctor` <NewIn item="decision:228" /> says what's wrong with the setup, and how to fix it. It reads
+files, so it compiles nothing and runs no test:
+
+```sh
+./mvnw proptastic:doctor
+```
+
+```text
+ ! 1 test file has properties that no run on record had  not-run
+     CartProperties.java
+     Maven runs only classes named Test…, …Test, …Tests or …TestCase.
+     fix  rename it, or list it in the <includes> of maven-surefire-plugin
+     open https://docs.proptastic.io/help/troubleshooting/#the-build-ran-no-properties
+
+      From  the run on 2 January, today
+    Doctor  [PASS] 1 to improve · 10 fine
+```
+
+Advice like this passes. Only something broken, such as a setting no property can read, fails the
+build. [Troubleshooting](/help/troubleshooting/#check-the-whole-setup) lists the checks.
 
 ## Models
 

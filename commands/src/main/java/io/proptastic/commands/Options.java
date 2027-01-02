@@ -58,7 +58,9 @@ public final class Options {
           "example",
           List.of("propose", "reason", "accept", "remove", "prune", "format", "color"),
           "corpus",
-          List.of("merge", "prune", "only", "skip", "format", "color"));
+          List.of("merge", "prune", "only", "skip", "format", "color"),
+          "doctor",
+          List.of("format", "color"));
 
   /** The words each command takes beside its options, as the CLI's synopsis has them. */
   public static final Map<String, List<String>> WORDS =
@@ -67,7 +69,8 @@ public final class Options {
           "fuzz", List.of(),
           "explain", List.of("property", "outcome"),
           "example", List.of("id"),
-          "corpus", List.of());
+          "corpus", List.of(),
+          "doctor", List.of());
 
   /** The options of the CLI's no build plugin takes, and why. */
   public static final Map<String, String> LEFT_OUT =

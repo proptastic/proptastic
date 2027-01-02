@@ -444,6 +444,28 @@ class SchemasTest {
     assertThat(problems(STRICT_EVENTS, started.replace("maven", "ant"))).isNotEmpty();
   }
 
+  /** {@code doctor --format=jsonl}'s lines, as the CLI writes them (decision 228). */
+  @Test
+  void theClisDoctorFindingAndFinishedAreEventsTheSchemaDescribes() {
+    var found =
+        "{\"schema\":\"proptastic.events/v1\",\"reason\":\"doctor-finding\",\"edition\":\"java\","
+            + "\"check\":\"slow-properties\",\"level\":\"improve\","
+            + "\"message\":\"1 of 3 properties takes 99% of the time, 1m02s of 1m02s\","
+            + "\"location\":{\"file\":\".proptastic/proposals.yaml\",\"line\":3},"
+            + "\"detail\":[\"the proposal has no id\"],\"files\":[\"SortTest.java\"],"
+            + "\"properties\":[{\"property\":\"SortTest#holds\",\"tries\":100,\"discarded\":100,"
+            + "\"durationMs\":62000}],\"command\":\"proptastic run\"}";
+    described(found);
+    assertThat(problems(STRICT_EVENTS, found.replace("\"level\"", "\"grade\""))).isNotEmpty();
+    assertThat(problems(STRICT_EVENTS, found.replace("\"tries\"", "\"tried\""))).isNotEmpty();
+    var finished =
+        "{\"schema\":\"proptastic.events/v1\",\"reason\":\"doctor-finished\",\"edition\":\"java\","
+            + "\"passed\":true,\"broken\":0,\"improve\":1,\"fine\":9,"
+            + "\"waiting\":[\"corpus-unused\"],\"ranAt\":\"2026-12-30T16:04:11.120Z\"}";
+    described(finished);
+    assertThat(problems(STRICT_EVENTS, finished.replace("\"fine\"", "\"good\""))).isNotEmpty();
+  }
+
   /**
    * A report as the CLI writes it (decision 76): the run, then each property with its event as the
    * library wrote it; and a field the schema doesn't name is refused.

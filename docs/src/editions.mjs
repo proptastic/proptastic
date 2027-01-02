@@ -59,7 +59,7 @@ export const HOME = EDITIONS[0].id;
  * part whose slice the contract defers past it doesn't stop it. A coming part never says it: its
  * release is the contract's, the marker's or the edition's first, or none.
  */
-export const NEXT = '1.4.0';
+export const NEXT = '1.5.0';
 
 /** The browser's stored choice, shared with proptastic.io: Starlight's own key for the synced tabs. */
 export const STORED = 'starlight-synced-tabs__edition';
