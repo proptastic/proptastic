@@ -251,7 +251,7 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
       finding.detail.add("Maven runs only classes named Test…, …Test, …Tests or …TestCase.");
       return finding.fixedBy(renamed(misnamed, misnamed.size() == unrun.size()));
     }
-    if (unrun.stream().anyMatch(file -> !file.ends())) {
+    if (unrun.stream().noneMatch(Calls::ends)) {
       finding.detail.add("forAll tries nothing until .check(…) ends its chain.");
       return finding.fixedBy(Fix.edit("end each forAll with .check(…)"));
     }

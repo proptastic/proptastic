@@ -268,6 +268,10 @@ class DoctorTest {
     assertThat(said())
         .contains("     forAll tries nothing until .check(…) ends its chain.\n")
         .contains("     fix  end each forAll with .check(…)\n");
+    // beside a file whose chains do end, the likelier cause is that not every test ran
+    source("CartTest");
+    spelling = new Spelling("./gradlew proptastic", Spelling.Style.TASK, "");
+    assertThat(said()).contains("   to run every test once\n").doesNotContain("tries nothing");
   }
 
   @Test
