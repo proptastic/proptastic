@@ -202,7 +202,8 @@ class DoctorTest {
         .startsWith(
             """
              ! There are properties in 2 test files, and no run of them on record here  no-run
-                 fix  proptastic run
+                 fix  proptastic run   if one has passed already, the page has the likely causes
+                 open https://docs.proptastic.io/help/troubleshooting/#the-build-ran-no-properties
 
                Waiting  5 checks need a run
             """);
@@ -259,6 +260,155 @@ class DoctorTest {
     source("CartIT");
     spelling = new Spelling("./mvnw proptastic", Spelling.Style.GOAL, "");
     assertThat(said()).contains("     fix  ./mvnw verify   to run every test once\n");
+  }
+
+  /** What's said of one test file that no run has had, over the page to read. */
+  private void keepsOut(String file, String text, String said, String fix) {
+    write(file, text);
+    assertThat(said())
+        .startsWith(
+            " ! There are properties in 1 test file, and no run of them on record here  no-run\n"
+                + "     "
+                + said
+                + "\n     fix  "
+                + fix
+                + "\n     open https://docs.proptastic.io/help/troubleshooting/"
+                + "#the-build-ran-no-properties\n");
+  }
+
+  private static final String SORT = "src/test/java/SortTest.java";
+  private static final String JUPITER = "import org.junit.jupiter.api.*;\n";
+
+  @Test
+  void whatKeepsEveryPropertyOutIsSaidInPlaceOfAnotherRun() {
+    write("build.gradle", "test { useJUnitPlatform { excludeTags 'db', 'slow' } }");
+    keepsOut(
+        SORT,
+        "class SortTest { @Test @Disabled void sorts() { forAll(ints()).check(x -> {}); } }",
+        "Every property in SortTest.java is in a test marked @Disabled.",
+        "take @Disabled off those that should run");
+    keepsOut(
+        SORT,
+        "@Ignore class SortTest { @Test public void sorts() { forAll(ints()).check(x -> {}); } }",
+        "Every property in SortTest.java is in a test marked @Ignore.",
+        "take @Ignore off those that should run");
+    keepsOut(
+        SORT,
+        "@Tag(\"slow\") class SortTest { @Test void sorts() { forAll(ints()).check(x -> {}); } }",
+        "SortTest.java has the tag slow, which the build leaves out.",
+        "take slow out of excludeTags, or run it in a test task of its own");
+    keepsOut(
+        SORT,
+        JUPITER + "class SortTest { int a = 1; void sorts() { if (b) { } forAll(x).check(y); } }",
+        "sorts in SortTest.java makes a property, and isn't marked as a test.",
+        "put @Test on sorts");
+    keepsOut(
+        SORT,
+        "class SortTest { @Test void sorts() { forAll(ints()); } }",
+        "forAll tries nothing until .check(…) ends its chain.",
+        "end each forAll with .check(…)");
+  }
+
+  @Test
+  void aTagMavenLeavesOutIsSaidInItsWords() {
+    write("core/pom.xml", "<excludedGroups>db, slow</excludedGroups>");
+    write("target/pom.xml", "<excludedGroups>quick</excludedGroups>");
+    var tagged = "class SortTest { @Tag(\"%s\") @Test void a() { forAll(x).check(y); } }";
+    keepsOut(
+        SORT,
+        tagged.formatted("slow"),
+        "SortTest.java has the tag slow, which the build leaves out.",
+        "take slow out of excludedGroups, or run it in a profile of its own");
+    write(SORT, tagged.formatted("quick"));
+    assertThat(said()).contains("     fix  proptastic run   if one has passed");
+  }
+
+  @Test
+  void aKotlinFunctionIsNamedByItsWord() {
+    keepsOut(
+        "src/test/kotlin/SortTest.kt",
+        JUPITER + "class SortTest { @DisplayName(\"a\") fun `it sorts`() = forAll(x).check { } }",
+        "it sorts in SortTest.kt makes a property, and isn't marked as a test.",
+        "put @Test on it sorts");
+  }
+
+  @Test
+  void aFunctionThatCouldBeATestIsNoCause() {
+    for (var text :
+        List.of(
+            "class SortTest { @ParameterizedTest @Tag(\"a\") void a() { forAll(x).check(y); } }",
+            "class SortTest { void testSorts() { forAll(x).check(y); } }",
+            "@TestInstance(PER_CLASS) class SortTest { void a() { forAll(x).check(y); } }",
+            "class SortTest { @Test void b() { a(); } void a() { forAll(x).check(y); } }",
+            "class SortTest { Object a = of(1, forAll(x).check(y)); }",
+            "class SortTest { @Disabled @Test void a() { forAll(x).check(y); }"
+                + " @org.junit.jupiter.api.Test void b() { forAll(x).check(y); } }")) {
+      write(SORT, JUPITER + text);
+      assertThat(said()).as(text).contains("     fix  proptastic run   if one has passed");
+    }
+    // another file's test calls it
+    write(SORT, JUPITER + "class SortTest { static void law() { forAll(x).check(y); } }");
+    assertThat(said()).contains("     fix  put @Test on law\n");
+    write("src/test/java/FeeTest.java", "class FeeTest { @Test void a() { SortTest.law(); } }");
+    assertThat(said()).contains("     fix  proptastic run   if one has passed");
+  }
+
+  @Test
+  void aGradleBuildThatNamesNoTestFrameworkFindsNoJUnit5Test() {
+    var sort = JUPITER + "class SortTest { @Test void sorts() { forAll(x).check(y); } }";
+    var platform = "Gradle looks for JUnit 4's tests, and these are JUnit 5's.";
+    write("build.gradle.kts", "plugins { java }");
+    keepsOut(SORT, sort, platform, "add useJUnitPlatform() to the test task in build.gradle.kts");
+    // a build beside this one has a say that isn't read
+    write("settings.gradle", "includeBuild 'rules'");
+    assertThat(said()).doesNotContain(platform);
+    write("settings.gradle", "");
+    assertThat(said()).contains(platform);
+    write("buildSrc/build.gradle", "");
+    assertThat(said()).doesNotContain(platform);
+    write("core/build.gradle", "test { useJUnitPlatform() }");
+    assertThat(said()).doesNotContain(platform);
+  }
+
+  @Test
+  void aBuildInsideAnotherSaysNothingOfItsFramework() {
+    write("settings.gradle.kts", "");
+    dir = dir.resolve("core");
+    write("build.gradle", "plugins { id 'java' }");
+    write(SORT, JUPITER + "class SortTest { @Test void sorts() { forAll(x).check(y); } }");
+    assertThat(said()).doesNotContain("JUnit 4").contains("fix  proptastic run");
+  }
+
+  @Test
+  void onceARunHasHadSomeTheRestAreFoundToo() {
+    write("build.gradle", "plugins { id 'java' }");
+    ran("FeeTest");
+    write(SORT, JUPITER + "class SortTest { @Test void sorts() { forAll(x).check(y); } }");
+    assertThat(said())
+        .startsWith(" ! 1 test file has properties that no run on record had")
+        .doesNotContain("JUnit 4");
+    write(SORT, JUPITER + "class SortTest { void sorts() { forAll(x).check(y); } }");
+    assertThat(said()).contains("     fix  put @Test on sorts\n");
+  }
+
+  @Test
+  void severalFilesAreNamedAndOneThatCouldHaveRunIsToldTo() {
+    for (var name : List.of("FeeTest", "SortTest")) {
+      write(
+          "src/test/java/" + name + ".java",
+          "@Disabled class " + name + " { @Test void t() { forAll(x).check(y); } }");
+    }
+    assertThat(said())
+        .contains(
+            """
+                 FeeTest.java
+                 SortTest.java
+                 Every property in FeeTest.java is in a test marked @Disabled.
+            """);
+    source("PriceTest");
+    assertThat(said())
+        .contains(" ! There are properties in 3 test files, and")
+        .contains("     fix  proptastic run   if one has passed");
   }
 
   @Test
@@ -599,7 +749,7 @@ class DoctorTest {
     assertThat(said())
         .startsWith(" \u001b[33m!\u001b[0m \u001b[1mThere are properties in 1 test file, and")
         .contains("  \u001b[2mno-run\u001b[0m\n")
-        .contains("     \u001b[2mfix\u001b[0m  \u001b[36mproptastic run\u001b[0m\n")
+        .contains("     \u001b[2mfix\u001b[0m  \u001b[36mproptastic run\u001b[0m   \u001b[2mif one")
         .contains("\u001b[1;32m[PASS]\u001b[0m \u001b[33m1 to improve\u001b[0m");
   }
 

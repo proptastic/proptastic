@@ -218,6 +218,24 @@ class RunTest {
                 + " --at, as the failure's replay line does.");
   }
 
+  /** A run that passes with no property in it is no pass, and says what would say why. */
+  @Test
+  void aRunThatHadNoPropertySaysWhatSaysWhy(@TempDir Path project) {
+    var modules = List.of(new Module(project, project.resolve("build/proptastic")));
+    var where = new Run.Where(modules, project.resolve("build/proptastic"), project, "1.0.0");
+    var gradle = new Spelling("./gradlew proptastic", Spelling.Style.TASK, "");
+    var built = new Run.Built(true, "", List.of());
+    for (var spelling : List.of(Spelling.CLI, gradle)) {
+      var said = new Run.Said("full", false, spelling);
+      var run = new Run(Options.of(Map.of()), List.of("run"), said);
+      assertThatThrownBy(() -> run.after(run.plan(modules), report("./gradlew test"), built, where))
+          .hasMessage(
+              "./gradlew test ran every test, and none was a property: no test called forAll, so"
+                  + " there's nothing for proptastic to run.\nTo see why: "
+                  + (spelling.equals(gradle) ? "./gradlew proptasticDoctor" : "proptastic doctor"));
+    }
+  }
+
   @Test
   void stoppedSaysHowToRunItAgainTheBuildsWay() {
     assertThat(run("run --only=A#b() --seed=0x1", Map.of()).stopped())

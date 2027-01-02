@@ -234,7 +234,7 @@ public record Run(Options asked, List<String> args, Said said) {
   private Answer answered(Report report, List<Module.Known> after, Built built, Where where) {
     boolean failedHost = report.failures() == 0 && !built.passed();
     if (!failedHost && report.passed.isEmpty() && report.failures() == 0) {
-      throw nothingRan(report);
+      throw nothingRan(report, said.spelling().command("doctor"));
     }
     int exit = failedHost ? Failure.Code.HOST_FAILED.exit() : report.failures() == 0 ? 0 : 1;
     var sources =
@@ -320,8 +320,8 @@ public record Run(Options asked, List<String> args, Said said) {
     return Text.quoted(arg);
   }
 
-  /** The build passed, and no property chosen wrote an event. */
-  private static Failure nothingRan(Report report) {
+  /** The build passed, and no property chosen wrote an event; {@code doctor} says why. */
+  private static Failure nothingRan(Report report, String doctor) {
     if (!report.warnings.isEmpty()) {
       return Failure.Code.OTHER.with(
           report.ran + " passed, and no property ran. " + String.join(" ", report.warnings));
@@ -330,7 +330,8 @@ public record Run(Options asked, List<String> args, Said said) {
       return Failure.Code.OTHER.with(
           report.ran
               + " ran every test, and none was a property: no test called forAll, so there's"
-              + " nothing for proptastic to run.");
+              + " nothing for proptastic to run.\nTo see why: "
+              + doctor);
     }
     return Failure.Code.OTHER.with(
         report.ran

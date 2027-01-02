@@ -50,6 +50,9 @@ build over them. A check that needs a run waits until there's one on record.
 
 ## The build ran no properties
 
+`proptastic doctor` <NewIn item="decision:228" /> names the cause where a test file or the build shows
+it, with the line that fixes it. These are the usual ones.
+
 <EditionOnly edition="java" difference="E37">
 
 **Maven, with a class named some other way.** Surefire runs only classes whose names start with
@@ -66,9 +69,21 @@ of `maven-surefire-plugin`:
 
 An `<includes>` takes the place of the names Surefire looks for, so list those you use too.
 
+**Gradle, with no test framework chosen.** Gradle looks for JUnit 4's tests unless the build says
+otherwise, so it finds none of JUnit 5's. Add `useJUnitPlatform()` to the `test` task.
+
+**A tag the build leaves out.** A test with `@Tag("slow")` doesn't run where the build file has
+`excludeTags("slow")`, or `<excludedGroups>` in Maven. Give those tests a task or a profile of their own.
+
 </EditionOnly>
 
 <EditionOnly edition="rust" difference="E19">
+
+**A file no `mod` names.** Cargo compiles only the files a crate reaches, and says nothing of the
+rest. Add `#[cfg(test)] mod price_props;` to `src/lib.rs` for `src/price_props.rs`.
+
+**A feature that's off.** A file that starts with `#![cfg(feature = "props")]` is empty until the
+feature is on: `proptastic run -- --features=props`.
 
 **A doctest, under nextest.** nextest runs no doctests, so a first `proptastic run` on nextest
 registers none of their properties. `--host=cargo` runs the workspace on cargo, whose doctests
@@ -79,7 +94,8 @@ didn't run, and `cargo test --doc` runs it.
 </EditionOnly>
 
 **Not in a test.** A property runs when your test framework runs the test it's in. <Word name="forAll" after="(…)" />
-outside a test, or in a function the framework doesn't see, never runs.
+outside a test, or in a function the framework doesn't see, never runs. Nor does one in a test that's
+marked to be skipped.
 
 **No `.check(…)`.** <Word name="forAll" after="(…)" /> and `.example(…)` set a property up; `.check(…)`, or `.follows(…)` for a
 model or a spec, is what runs it.
