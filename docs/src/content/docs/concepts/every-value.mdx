@@ -12,7 +12,6 @@ import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
 import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 A random pass has checked the inputs it drew. When the draws have only a few values, a side, a
 count from 1 to 10, a flag, it can check every one of them instead, and then a pass says the
@@ -314,7 +313,7 @@ static class Crossing {
 </div>
 </EditionTabs>
 
-<Word name="inEveryState" /><NewIn item="word:inEveryState" /> takes what tells one state
+<Word name="inEveryState" /> takes what tells one state
 from another. Here that's both lights:
 
 <EditionTabs>
@@ -526,8 +525,8 @@ A counter that only goes up never runs out of states. To make a model small enou
 - **Or sample:** without <Word name="inEveryState" />, the same test draws random runs.
 
 If the model is small but its draws are wide, allow more runs instead: add
-<Word name="limit" /><NewIn item="word:limit" /> after <Word name="inEveryState" />, with the most runs it may take.
+<Word name="limit" /> after <Word name="inEveryState" />, with the most runs it may take.
 They add up quickly. A shop taking payments and refunds of up to 18 gold needs 97,238 runs; one of
 up to 100 needs 16 million.
 
-<Word name="omnistatewise" /><NewIn item="word:omnistatewise" /> is <Word name="inEveryState" /> by another name.
+<Word name="omnistatewise" /> is <Word name="inEveryState" /> by another name.

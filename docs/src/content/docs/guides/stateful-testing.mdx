@@ -16,7 +16,6 @@ import CSharpOutput from '../../../components/CSharpOutput.astro';
 import CSharpSnippet from '../../../components/CSharpSnippet.astro';
 import FSharpSnippet from '../../../components/FSharpSnippet.astro';
 import Word from '../../../components/Word.astro';
-import NewIn from '../../../components/NewIn.astro';
 
 A property draws one input and checks one thing. Much code is a thing you call many times: a bank,
 a cache, a queue. Its bugs are in the order of the calls. A stateful test names the *steps* that can
@@ -1041,7 +1040,7 @@ follow steps from an interface. Steps from an interface are not required.
 ## When the model has few states
 
 Random runs say the invariants held as far as they went. Where the state can only be a few
-things, <Word name="inEveryState" /><NewIn item="word:inEveryState" /> visits every one and takes every step from each, so a pass
+things, <Word name="inEveryState" /> visits every one and takes every step from each, so a pass
 covers them all, and a failure is a short one:
 [Every state of a small model](/concepts/every-value/#every-state-of-a-small-model).
 
