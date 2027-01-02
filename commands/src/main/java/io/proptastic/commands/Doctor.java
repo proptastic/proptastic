@@ -57,6 +57,10 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
   /** The least every property takes for the slow ones to matter, in milliseconds. */
   private static final long SLOW_RUN = 10_000;
 
+  /** The docs' page on a build that ran no properties. */
+  private static final String NO_PROPERTIES_RAN =
+      "help/troubleshooting/#the-build-ran-no-properties";
+
   /** The names of the classes Failsafe runs. */
   private static final Pattern INTEGRATION = Pattern.compile("IT.*|.*IT|.*ITCase");
 
@@ -67,13 +71,15 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
   /** What's read of the project, for the checks to go by. */
   private record Read(
       List<Module> modules, List<Module.Known> known, List<Event> events, List<Calls> calls) {
-    static Read of(List<Module> modules) {
+    static Read of(List<Module> modules, Path project) {
       var known = Module.known(modules);
       var events = new ArrayList<Event>();
       for (var each : known) {
         Event.read(each.module().files(), each.property().id()).ifPresent(events::add);
       }
-      var calls = modules.stream().flatMap(module -> Calls.in(module.dir()).stream()).toList();
+      var causes = Causes.of(project);
+      var calls =
+          modules.stream().flatMap(module -> Calls.in(module.dir(), causes).stream()).toList();
       return new Read(modules, known, events, calls);
     }
 
@@ -109,7 +115,7 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
 
   /** Every check, each once. */
   Checkup checkup(List<Module> modules, Path project) {
-    var read = Read.of(modules);
+    var read = Read.of(modules, project);
     var found = new ArrayList<Found>();
     settings().ifPresent(found::add);
     proposals(project).ifPresent(found::add);
@@ -228,12 +234,68 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
                           + " projects"))
               .reading("patterns/"));
     }
-    var files = Text.counted(read.calls().size(), "test file", "test files");
-    return Optional.of(
+    return Optional.of(noRun(read.calls()));
+  }
+
+  /**
+   * That no run of {@code calls} is on record. A run that had none leaves no record, so where
+   * something keeps every file out, another would say no more.
+   */
+  private Found noRun(List<Calls> calls) {
+    var files = Text.counted(calls.size(), "test file", "test files");
+    var finding =
         new Found(
                 Check.NO_RUN,
                 "There are properties in " + files + ", and no run of them on record here")
-            .fixedBy(Fix.run(said.spelling().command("run"), "")));
+            .reading(NO_PROPERTIES_RAN);
+    boolean every = calls.stream().allMatch(this::keptOut);
+    var kept = every ? keptOut(calls, false) : Optional.<Causes.Cause>empty();
+    if (kept.isEmpty()) {
+      var why = "if one has passed already, the page has the likely causes";
+      return finding.fixedBy(Fix.run(said.spelling().command("run"), why));
+    }
+    if (calls.size() > 1) {
+      calls.forEach(file -> finding.files.add(file.file().getFileName().toString()));
+    }
+    finding.detail.add(kept.get().detail());
+    return finding.fixedBy(kept.get().fix());
+  }
+
+  /** Whether something is known to keep {@code file} out of a run. */
+  private boolean keptOut(Calls file) {
+    return file.keptOut().isPresent() || !file.ends() || misnamed(file);
+  }
+
+  /** Whether the build runs classes by their names, and not this one. */
+  private boolean misnamed(Calls file) {
+    return setup.runs().filter(runs -> !named(runs, file)).isPresent();
+  }
+
+  /**
+   * What keeps some of {@code unrun} out of a run, the likeliest first, and what lets them in.
+   *
+   * @param ran whether a run has had others, so the build finds the kind of test they are
+   */
+  private Optional<Causes.Cause> keptOut(List<Calls> unrun, boolean ran) {
+    var misnamed = unrun.stream().filter(this::misnamed).toList();
+    if (!misnamed.isEmpty()) {
+      return Optional.of(
+          new Causes.Cause(
+              "Maven runs only classes named Test…, …Test, …Tests or …TestCase.",
+              renamed(misnamed, misnamed.size() == unrun.size())));
+    }
+    var caused =
+        unrun.stream()
+            .flatMap(file -> file.keptOut().stream())
+            .filter(cause -> !(ran && cause.finds()))
+            .findFirst();
+    if (caused.isPresent() || unrun.stream().anyMatch(Calls::ends)) {
+      return caused;
+    }
+    return Optional.of(
+        new Causes.Cause(
+            "forAll tries nothing until .check(…) ends its chain.",
+            "end each forAll with .check(…)"));
   }
 
   /** The test files no run had, and the likely cause: their names, their chains, or no full run. */
@@ -241,19 +303,12 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
     var files = Text.counted(unrun.size(), "test file has", "test files have");
     var finding =
         new Found(Check.NOT_RUN, files + " properties that no run on record had")
-            .reading("help/troubleshooting/#the-build-ran-no-properties");
+            .reading(NO_PROPERTIES_RAN);
     unrun.forEach(file -> finding.files.add(file.file().getFileName().toString()));
-    var misnamed =
-        unrun.stream()
-            .filter(file -> setup.runs().filter(runs -> !named(runs, file)).isPresent())
-            .toList();
-    if (!misnamed.isEmpty()) {
-      finding.detail.add("Maven runs only classes named Test…, …Test, …Tests or …TestCase.");
-      return finding.fixedBy(renamed(misnamed, misnamed.size() == unrun.size()));
-    }
-    if (unrun.stream().noneMatch(Calls::ends)) {
-      finding.detail.add("forAll tries nothing until .check(…) ends its chain.");
-      return finding.fixedBy(Fix.edit("end each forAll with .check(…)"));
+    var kept = keptOut(unrun, true);
+    if (kept.isPresent()) {
+      finding.detail.add(kept.get().detail());
+      return finding.fixedBy(kept.get().fix());
     }
     var sets = unrun.stream().map(Calls::set).distinct().toList();
     boolean integration =
@@ -263,13 +318,12 @@ public record Doctor(Run.Said said, Setup setup, Path cwd, Clock clock) {
   }
 
   /** To give {@code misnamed} a name Maven runs, or to tell it theirs. */
-  private static Fix renamed(List<Calls> misnamed, boolean every) {
+  private static String renamed(List<Calls> misnamed, boolean every) {
     var one = misnamed.size() == 1;
     var these = one ? "it" : "them";
     var which =
         every ? these : one ? misnamed.get(0).file().getFileName().toString() : "those that aren't";
-    return Fix.edit(
-        "rename " + which + ", or list " + these + " in the <includes> of maven-surefire-plugin");
+    return "rename " + which + ", or list " + these + " in the <includes> of maven-surefire-plugin";
   }
 
   private static boolean named(Pattern runs, Calls file) {
